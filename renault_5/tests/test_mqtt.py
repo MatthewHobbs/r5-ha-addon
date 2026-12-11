@@ -6,6 +6,7 @@ publish_discovery reads mqtt.PUBLISH_LOCATION and _MQTT_CTX in the mqtt namespac
 patch/set those on the mqtt module. _on_message dispatches via the injected _COMMAND_HANDLER +
 _LOOP (main wires real ones at startup). mqtt.configure(catalog) is run when conftest imports
 main."""
+
 import json
 import logging
 import pathlib
@@ -51,7 +52,7 @@ class _FakeClient:
     def publish(self, topic, payload="", retain=False):
         self.pubs.append((topic, payload, retain))
 
-    def connect_async(self, host, port, keepalive=60):   # v0.20.0: retries a broker that is down at boot
+    def connect_async(self, host, port, keepalive=60):  # v0.20.0: retries a broker that is down at boot
         self.conn = (host, port, keepalive)
 
     def loop_start(self):
@@ -130,7 +131,7 @@ def test_buttons_published_when_supported(monkeypatch):
 
 def test_buttons_cleared_when_action_endpoint_unsupported():
     c = StubClient()
-    mqtt.publish_discovery(c, set(catalog.OPTIONAL_ENDPOINTS), "km")   # no action endpoints
+    mqtt.publish_discovery(c, set(catalog.OPTIONAL_ENDPOINTS), "km")  # no action endpoints
     for oid in catalog.ACTION_BUTTONS:
         assert c.pub[f"homeassistant/button/{mqtt.NODE}/{oid.removeprefix('r5_')}/config"] == ""
 
@@ -150,7 +151,7 @@ def test_numbers_published_when_soc_supported():
 
 def test_numbers_cleared_when_soc_unsupported():
     c = StubClient()
-    mqtt.publish_discovery(c, set(catalog.OPTIONAL_ENDPOINTS), "mi")   # soc-levels not supported
+    mqtt.publish_discovery(c, set(catalog.OPTIONAL_ENDPOINTS), "mi")  # soc-levels not supported
     for obj in catalog.NUMBERS:
         assert c.pub[f"homeassistant/number/{mqtt.NODE}/{obj.removeprefix('r5_')}/config"] == ""
 
@@ -184,13 +185,11 @@ def test_publish_discovery_location_enabled_vs_disabled(monkeypatch):
     assert c.pub[mqtt.TRACKER_STATE_TOPIC] == ""
     _assert_retired(c, tracker_topic, {"json_attributes_topic": mqtt.ATTR_TOPIC})
     assert [(p, r) for t, p, r in c.events if t == mqtt.ATTR_TOPIC] == [("", True)]
-    assert [(p, r) for t, p, r in c.events if t == mqtt.TRACKER_STATE_TOPIC] == [
-        ("None", True), ("", True)]
+    assert [(p, r) for t, p, r in c.events if t == mqtt.TRACKER_STATE_TOPIC] == [("None", True), ("", True)]
 
 
 def test_refresh_location_button_cleared_when_location_disabled(monkeypatch):
-    (oid,) = tuple(o for o, v in catalog.ACTION_BUTTONS.items()
-                   if v[-1] == catalog.REFRESH_LOCATION_EP)
+    (oid,) = tuple(o for o, v in catalog.ACTION_BUTTONS.items() if v[-1] == catalog.REFRESH_LOCATION_EP)
     short = oid.removeprefix("r5_")
     btn_topic = f"{mqtt.DISCOVERY_PREFIX}/button/{mqtt.NODE}/{short}/config"
     eps = set(catalog.OPTIONAL_ENDPOINTS) | {catalog.REFRESH_LOCATION_EP}
@@ -269,11 +268,12 @@ def test_on_message_dispatches(monkeypatch):
 
 def test_on_message_ignores_non_command_and_no_loop(monkeypatch):
     fired = {"n": 0}
-    monkeypatch.setattr(mqtt.asyncio, "run_coroutine_threadsafe",
-                        lambda *a, **k: fired.__setitem__("n", fired["n"] + 1))
+    monkeypatch.setattr(
+        mqtt.asyncio, "run_coroutine_threadsafe", lambda *a, **k: fired.__setitem__("n", fired["n"] + 1)
+    )
     monkeypatch.setattr(mqtt, "_COMMAND_HANDLER", lambda *a, **k: None)
     monkeypatch.setattr(mqtt, "_LOOP", object())
-    mqtt._on_message(None, None, _obj(topic="some/other/topic"))       # wrong prefix
+    mqtt._on_message(None, None, _obj(topic="some/other/topic"))  # wrong prefix
     monkeypatch.setattr(mqtt, "_LOOP", None)
     mqtt._on_message(None, None, _obj(topic=mqtt.CMD_PREFIX + "horn"))  # loop not ready
     assert fired["n"] == 0
@@ -290,11 +290,11 @@ def test_on_connect_subscribes_and_announces():
 
 def test_on_disconnect_warns_only_when_unexpected(caplog):
     with caplog.at_level(logging.DEBUG):
-        mqtt._on_disconnect(None, None, None, 0)   # clean disconnect
+        mqtt._on_disconnect(None, None, None, 0)  # clean disconnect
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
     caplog.clear()
     with caplog.at_level(logging.DEBUG):
-        mqtt._on_disconnect(None, None, None, 1)   # unexpected
+        mqtt._on_disconnect(None, None, None, 1)  # unexpected
     assert [r for r in caplog.records if r.levelno == logging.WARNING]
 
 

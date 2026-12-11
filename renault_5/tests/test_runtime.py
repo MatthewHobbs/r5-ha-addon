@@ -8,6 +8,7 @@ their own test modules (only the retargeted monkeypatch targets appear here). Te
 synchronous and drive coroutines with asyncio.run (so the suite needs only pytest, not
 pytest-asyncio).
 """
+
 import ast
 import asyncio
 import json
@@ -35,13 +36,20 @@ def _obj(**attrs):
 # --------------------------------------------------------------------------- #
 def test_setup_logging_runs(monkeypatch):
     monkeypatch.setenv("R5_LOG_LEVEL", "debug")
-    main.setup_logging()        # exercises the level lookup; basicConfig is a no-op under pytest
+    main.setup_logging()  # exercises the level lookup; basicConfig is a no-op under pytest
     monkeypatch.setenv("R5_LOG_LEVEL", "nonsense")
-    main.setup_logging()        # invalid level falls back to INFO
+    main.setup_logging()  # invalid level falls back to INFO
 
 
-_LIBRARY_LOGGERS = ("renault_api", "renault_api.gigya", "renault_api.kamereon", "renault_api.kamereon.models",
-                    "renault_api.renault_session", "renault_api.renault_account", "renault_api.renault_client")
+_LIBRARY_LOGGERS = (
+    "renault_api",
+    "renault_api.gigya",
+    "renault_api.kamereon",
+    "renault_api.kamereon.models",
+    "renault_api.renault_session",
+    "renault_api.renault_account",
+    "renault_api.renault_client",
+)
 
 
 def test_setup_logging_keeps_library_debug_off_at_debug(monkeypatch):
@@ -54,9 +62,9 @@ def test_setup_logging_keeps_library_debug_off_at_debug(monkeypatch):
     try:
         monkeypatch.setenv("R5_LOG_LEVEL", "debug")
         main.setup_logging()
-        assert root.level == logging.DEBUG                       # the precondition is real
-        assert main.LOG.isEnabledFor(logging.DEBUG)              # our own debug still flows
-        for name in _LIBRARY_LOGGERS:                            # the library's does not
+        assert root.level == logging.DEBUG  # the precondition is real
+        assert main.LOG.isEnabledFor(logging.DEBUG)  # our own debug still flows
+        for name in _LIBRARY_LOGGERS:  # the library's does not
             assert not logging.getLogger(name).isEnabledFor(logging.DEBUG), name
     finally:
         root.handlers[:] = saved_handlers
@@ -71,11 +79,11 @@ def test_setup_logging_keeps_library_debug_off_at_debug(monkeypatch):
 def test_state_roundtrip(monkeypatch, tmp_path):
     f = tmp_path / "state.json"
     monkeypatch.setattr(main, "STATE_FILE", str(f))
-    assert main.load_state() == {}            # missing file
+    assert main.load_state() == {}  # missing file
     main.save_state({"a": 1})
     assert main.load_state() == {"a": 1}
     f.write_text("{not json")
-    assert main.load_state() == {}            # corrupt file
+    assert main.load_state() == {}  # corrupt file
 
 
 def test_save_state_swallows_oserror(monkeypatch, tmp_path):
@@ -85,7 +93,7 @@ def test_save_state_swallows_oserror(monkeypatch, tmp_path):
         raise OSError("disk full")
 
     monkeypatch.setattr(main.os, "replace", boom)
-    main.save_state({"a": 1})                 # must not raise
+    main.save_state({"a": 1})  # must not raise
 
 
 # --------------------------------------------------------------------------- #
@@ -169,6 +177,7 @@ class _FakeClient:
 # --------------------------------------------------------------------------- #
 def test_supports_awaits_the_pinned_api():
     """supports_endpoint() is a coroutine in the pinned renault-api, so its result is awaited."""
+
     class V:
         async def supports_endpoint(self, ep):
             return ep == "supported"
@@ -185,7 +194,7 @@ def test_detect_supported_probes_endpoints():
 
     class V:
         async def supports_endpoint(self, ep):
-            return ep != "pressure"      # pressure unsupported; charge-mode + all actions ok
+            return ep != "pressure"  # pressure unsupported; charge-mode + all actions ok
 
     class Sess:
         async def vehicle(self):
@@ -197,10 +206,10 @@ def test_detect_supported_probes_endpoints():
     async def scenario():
         sup = await main.detect_supported(Sess())
         assert "charge-mode" in sup and "pressure" not in sup
-        assert "hvac-settings" in sup            # pessimistic, but a probe that says yes adds it
+        assert "hvac-settings" in sup  # pessimistic, but a probe that says yes adds it
         assert main._hvac_due(sup) is True
         assert actions <= sup
-        assert main.SOC_ENDPOINT in sup          # soc-levels probed and supported
+        assert main.SOC_ENDPOINT in sup  # soc-levels probed and supported
 
     asyncio.run(scenario())
 
@@ -258,7 +267,9 @@ def test_detection_wires_catalog_defaults_probe_logging_and_pending_retry(caplog
     assert supported == {main.SOC_ENDPOINT} and pending == set()
     assert calls == sorted(main.SUPPORT_ENDPOINTS) * 2
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
-    assert warnings == [f"supports_endpoint({ep}) check failed: probe unavailable" for ep in sorted(main.SUPPORT_ENDPOINTS)]
+    assert warnings == [
+        f"supports_endpoint({ep}) check failed: probe unavailable" for ep in sorted(main.SUPPORT_ENDPOINTS)
+    ]
     assert [r.getMessage() for r in caplog.records if r.levelno == logging.INFO] == [
         f"Supported optional endpoints: {sorted(set(main.OPTIONAL_ENDPOINTS) - main.PESSIMISTIC_ENDPOINTS)}",
         f"Supported optional endpoints: {[main.SOC_ENDPOINT]}",
@@ -409,8 +420,9 @@ def test_climate_stop_waits_for_the_earlier_start_login(monkeypatch):
             blocked_logins, blocked_actions = list(logins), list(actions)
             release.set()
             await asyncio.gather(*tasks)
-            assert (blocked_logins, blocked_actions, actions) == (["start"], [], ["start", "stop"]), \
+            assert (blocked_logins, blocked_actions, actions) == (["start"], [], ["start", "stop"]), (
                 "Stop overtook the blocked Start login"
+            )
             assert logins == ["start", "stop"]
         finally:
             release.set()
@@ -421,14 +433,16 @@ def test_climate_stop_waits_for_the_earlier_start_login(monkeypatch):
     _bounded(scenario())
 
 
-@pytest.mark.parametrize("publish_location,enable_refresh,dispatched", [
-    (True,  True,  True),    # opted in -> the only combination that reaches the car
-    (True,  False, False),   # the shipped default
-    (False, True,  False),
-    (False, False, False),
-])
-def test_run_command_gates_refresh_location_on_the_opt_in(
-        monkeypatch, publish_location, enable_refresh, dispatched):
+@pytest.mark.parametrize(
+    "publish_location,enable_refresh,dispatched",
+    [
+        (True, True, True),  # opted in -> the only combination that reaches the car
+        (True, False, False),  # the shipped default
+        (False, True, False),
+        (False, False, False),
+    ],
+)
+def test_run_command_gates_refresh_location_on_the_opt_in(monkeypatch, publish_location, enable_refresh, dispatched):
     """Withholding the discovery button is not enough on its own: the entity is pressable from
     voice, automations and any dashboard, all of which publish to the same command topic. So the
     command itself must be rejected, and rejected BEFORE the login - a refused press must not even
@@ -482,14 +496,14 @@ def test_set_soc_max_target_sends_both_limits(monkeypatch):
     v = _SocVehicle()
     _soc_login(monkeypatch, v)
     asyncio.run(main.run_command("soc_max_target", "90"))
-    assert v.soc_set == (20, 90)         # min unchanged, target updated
+    assert v.soc_set == (20, 90)  # min unchanged, target updated
 
 
 def test_set_soc_min_target_sends_both_limits(monkeypatch):
     v = _SocVehicle()
     _soc_login(monkeypatch, v)
     asyncio.run(main.run_command("soc_min_target", "30"))
-    assert v.soc_set == (30, 80)         # target unchanged, min updated
+    assert v.soc_set == (30, 80)  # target unchanged, min updated
 
 
 def test_set_soc_enforces_catalog_number_ranges(monkeypatch):
@@ -553,8 +567,7 @@ def test_poll_once_debug_dump_is_redacted_and_one_shot(monkeypatch, caplog):
     class V(_ChargingVehicle):
         async def get_details(self):
             probes.append("details")
-            return _obj(raw_data={"vin": "PRIVATEVIN", "batteryLevel": 60,
-                                  "diagnostic": "vehicle VF1DEBUGVIN0001"})
+            return _obj(raw_data={"vin": "PRIVATEVIN", "batteryLevel": 60, "diagnostic": "vehicle VF1DEBUGVIN0001"})
 
     with caplog.at_level(logging.WARNING, logger=debug.LOG.name):
         for _ in range(2):
@@ -568,8 +581,7 @@ def test_poll_once_debug_dump_is_redacted_and_one_shot(monkeypatch, caplog):
 
 
 def test_login_vehicle(monkeypatch):
-    for key, value in {"R5_USERNAME": "u", "R5_PASSWORD": "p", "R5_VIN": "V",
-                       "R5_ACCOUNT_ID": "acct"}.items():
+    for key, value in {"R5_USERNAME": "u", "R5_PASSWORD": "p", "R5_VIN": "V", "R5_ACCOUNT_ID": "acct"}.items():
         monkeypatch.setenv(key, value)
     websession = object()
 
@@ -610,8 +622,9 @@ def test_resolve_account_autodiscovers_myrenault(monkeypatch):
 
     class Client:
         async def get_person(self):
-            return _obj(accounts=[_obj(accountType="OTHER", accountId="x"),
-                                  _obj(accountType="MYRENAULT", accountId="ACC-9")])
+            return _obj(
+                accounts=[_obj(accountType="OTHER", accountId="x"), _obj(accountType="MYRENAULT", accountId="ACC-9")]
+            )
 
     assert asyncio.run(main.resolve_account(Client())) == "ACC-9"
     # the discovered id is captured (in the config seam) so redact() can mask it in later URLs
@@ -635,8 +648,12 @@ def test_resolve_account_matches_vin_garage(monkeypatch):
 
     class Client:
         async def get_person(self):
-            return _obj(accounts=[_obj(accountType="MYRENAULT", accountId="acct-a"),
-                                  _obj(accountType="MYRENAULT", accountId="acct-b")])
+            return _obj(
+                accounts=[
+                    _obj(accountType="MYRENAULT", accountId="acct-a"),
+                    _obj(accountType="MYRENAULT", accountId="acct-b"),
+                ]
+            )
 
         async def get_api_account(self, aid):
             return Account(aid)
@@ -661,8 +678,12 @@ def test_resolve_account_skips_failing_account(monkeypatch):
 
     class Client:
         async def get_person(self):
-            return _obj(accounts=[_obj(accountType="SFDC", accountId="acct-bad"),
-                                  _obj(accountType="MYRENAULT", accountId="acct-good")])
+            return _obj(
+                accounts=[
+                    _obj(accountType="SFDC", accountId="acct-bad"),
+                    _obj(accountType="MYRENAULT", accountId="acct-good"),
+                ]
+            )
 
         async def get_api_account(self, aid):
             return Account(aid)
@@ -708,7 +729,7 @@ class _ChargingBattery:
     chargingRemainingTime = 90
     batteryAvailableEnergy = 28.0
     plugStatus = 1
-    timestamp = None                      # a payload that carries no report time
+    timestamp = None  # a payload that carries no report time
 
     def get_plug_status(self):
         return PlugState.PLUGGED
@@ -725,17 +746,30 @@ class _ChargingVehicle:
         return _obj(totalMileage=100)
 
     async def get_hvac_status(self):
-        return _obj(externalTemperature=10, internalTemperature=None,
-                    hvacStatus="on", socThreshold=40, lastUpdateTime="t")
+        return _obj(
+            externalTemperature=10, internalTemperature=None, hvacStatus="on", socThreshold=40, lastUpdateTime="t"
+        )
 
     async def get_charge_schedule(self):
-        return {"preconditioningTemperature": 20, "chargeModeRq": "scheduled_charge",
-                "chargeTimeStart": "0230", "chargeDuration": 360}
+        return {
+            "preconditioningTemperature": 20,
+            "chargeModeRq": "scheduled_charge",
+            "chargeTimeStart": "0230",
+            "chargeDuration": 360,
+        }
 
     async def get_hvac_settings(self):
         day = _obj(readyAtTime="T07:15Z")
-        sched = _obj(activated=True, monday=day, tuesday=None, wednesday=None,
-                     thursday=None, friday=None, saturday=None, sunday=None)
+        sched = _obj(
+            activated=True,
+            monday=day,
+            tuesday=None,
+            wednesday=None,
+            thursday=None,
+            friday=None,
+            saturday=None,
+            sunday=None,
+        )
         return _obj(mode="scheduled", schedules=[sched])
 
     async def get_battery_soc(self):
@@ -746,30 +780,36 @@ class _ChargingVehicle:
 
 
 def test_poll_once_charging_and_no_gps_fix():
-    data, loc = asyncio.run(main.poll_once(_Sess(_ChargingVehicle()), {}, 52.0,
-                                           {"hvac-settings"}, "km"))
+    data, loc = asyncio.run(main.poll_once(_Sess(_ChargingVehicle()), {}, 52.0, {"hvac-settings"}, "km"))
     assert data["charging"] == "on"
     assert data["charger_status"] == "Charging"
-    assert data["available_energy"] == 28.0               # reported by the car, used verbatim
+    assert data["available_energy"] == 28.0  # reported by the car, used verbatim
     assert data["charging_flap_status"] == "Open: Plugged In"
     # NOT fabricated. The poller used to fall back to iso(now_ts()) here, stamping a payload
     # that carried no timestamp as if it had arrived this instant — which would make staleness
     # permanently unfireable. If the car did not say when it reported, we do not know.
     assert data["battery_last_activity"] is None
-    assert data["charge_schedule_mode"] == "Scheduled Charge"   # from the KCM ev/settings payload
+    assert data["charge_schedule_mode"] == "Scheduled Charge"  # from the KCM ev/settings payload
     assert data["scheduled_charge_start"] == "02:30" and data["scheduled_charge_duration"] == 360
     assert data["climate_schedule_mode"] == "Scheduled" and data["climate_ready_time"] == "Mon 07:15"
-    assert loc is None                                    # lat/lon both None => no tracker attrs
+    assert loc is None  # lat/lon both None => no tracker attrs
 
 
 def test_poll_once_rounds_gps_for_privacy():
     class _GpsVehicle(_ChargingVehicle):
         async def get_location(self):
-            return _obj(gpsLatitude=51.512345, gpsLongitude=-0.123456, lastUpdateTime="t")  # synthetic-coords: 6 dp load-bearing, rounding asserted below
+            return _obj(
+                gpsLatitude=51.512345,  # synthetic-coords: 6 dp load-bearing, rounding asserted below
+                gpsLongitude=-0.123456,
+                lastUpdateTime="t",
+            )
 
     _data, loc = asyncio.run(main.poll_once(_Sess(_GpsVehicle()), {}, 52.0, set(), "km"))
-    assert loc["latitude"] == 51.5123 and loc["longitude"] == -0.1235   # synthetic-coords: the fixture above, rounded to 4 dp
-    assert loc["gps_accuracy"] == 11                                    # ~11 m at 4 dp
+    assert (
+        loc["latitude"] == 51.5123  # synthetic-coords: the fixture above, rounded to 4 dp
+        and loc["longitude"] == -0.1235
+    )
+    assert loc["gps_accuracy"] == 11  # ~11 m at 4 dp
 
 
 # --------------------------------------------------------------------------- #
@@ -803,21 +843,25 @@ def test_status_panel_routes(monkeypatch):
     monkeypatch.setattr(main, "HEALTH_PORT", 0)
 
     async def scenario():
-        main._LATEST.update(ok=True, version="testver", supported=["x", "y"],
-                            data={"battery_level": 42, "charger_plug_status": "Plugged"})
+        main._LATEST.update(
+            ok=True,
+            version="testver",
+            supported=["x", "y"],
+            data={"battery_level": 42, "charger_plug_status": "Plugged"},
+        )
         runner = await main.start_health_server()
         base = f"http://127.0.0.1:{_bound_port(runner)}"
         try:
             async with aiohttp.ClientSession() as s:
-                async with s.get(f"{base}/api/state") as r:        # JSON snapshot
+                async with s.get(f"{base}/api/state") as r:  # JSON snapshot
                     assert r.status == 200
                     body = await r.json()
                     assert body["ok"] is True and body["version"] == "testver"
                     assert body["data"]["battery_level"] == 42
-                async with s.get(f"{base}/") as r:                 # panel HTML
+                async with s.get(f"{base}/") as r:  # panel HTML
                     assert r.status == 200 and "Renault 5" in (await r.text())
                 monkeypatch.setattr(main, "_PANEL_FILE", "/no/such/panel.html")
-                async with s.get(f"{base}/") as r:                 # graceful fallback
+                async with s.get(f"{base}/") as r:  # graceful fallback
                     assert r.status == 200 and "unavailable" in (await r.text())
         finally:
             await runner.cleanup()
@@ -833,10 +877,16 @@ def wire_main(monkeypatch, tmp_path):
 
 
 def _wire_main(monkeypatch, poll):
-    for k, v in {"R5_USERNAME": "u", "R5_PASSWORD": "p", "R5_VIN": "VF1",
-                 "MQTT_HOST": "broker", "R5_LOCALE": "en_GB"}.items():
+    for k, v in {
+        "R5_USERNAME": "u",
+        "R5_PASSWORD": "p",
+        "R5_VIN": "VF1",
+        "MQTT_HOST": "broker",
+        "R5_LOCALE": "en_GB",
+    }.items():
         monkeypatch.setenv(k, v)
     fc = _FakeClient()
+
     # main() calls these qualified as mqtt.mqtt_connect() / mqtt.publish_discovery().
     def connect(*, snapshots=False):
         assert snapshots, "The app must opt into startup snapshot delivery"
@@ -861,10 +911,11 @@ def _wire_main(monkeypatch, poll):
 
     monkeypatch.setattr(main.deploy, "run_deploy", fake_deploy)
 
-    async def fake_health(health_state=None):      # don't bind a real port in the loop test
+    async def fake_health(health_state=None):  # don't bind a real port in the loop test
         class _Runner:
             async def cleanup(self):
                 pass
+
         return _Runner()
 
     monkeypatch.setattr(main, "start_health_server", fake_health)
@@ -878,13 +929,13 @@ def _wire_main(monkeypatch, poll):
         return e
 
     monkeypatch.setattr(main.asyncio, "Event", make_event)
-    monkeypatch.setattr(main, "poll_once",
-                        lambda *a, **k: poll(created["stop"], *a, **k))
+    monkeypatch.setattr(main, "poll_once", lambda *a, **k: poll(created["stop"], *a, **k))
     return fc
 
 
 def _main_cycles(monkeypatch, count, after_cycle):
     """Advance at main's inter-poll wait, after publications and real persistence."""
+
     class Stop:
         n = 0
 
@@ -945,15 +996,20 @@ def test_main_recovers_discovery_after_transient_detection_failure(monkeypatch, 
                 configs = {t: p for t, p, _ in fc.pubs if t.endswith("/config")}
                 assert not configs[f"{mqtt.DISCOVERY_PREFIX}/button/{mqtt.NODE}/sound_horn/config"]
                 assert configs[f"{mqtt.DISCOVERY_PREFIX}/button/{mqtt.NODE}/flash_lights/config"]
-        snapshots.append((dict(mqtt._MQTT_CTX, supported=set(mqtt._MQTT_CTX["supported"])),
-                          json.loads((await main._panel_state(None)).text)))
+        snapshots.append(
+            (
+                dict(mqtt._MQTT_CTX, supported=set(mqtt._MQTT_CTX["supported"])),
+                json.loads((await main._panel_state(None)).text),
+            )
+        )
 
     _main_cycles(monkeypatch, 3, after_cycle)
     assert all(panel["ok"] and panel["data"]["battery_level"] == 55 for _, panel in snapshots)
     configs = {t: (p, retain) for t, p, retain in fc.pubs if t.endswith("/config")}
-    for domain, controls in (("button", (("sound_horn", "horn"), ("flash_lights", "lights"))),
-                             ("number", (("soc_min_target", "soc_min_target"),
-                                         ("soc_max_target", "soc_max_target")))):
+    for domain, controls in (
+        ("button", (("sound_horn", "horn"), ("flash_lights", "lights"))),
+        ("number", (("soc_min_target", "soc_min_target"), ("soc_max_target", "soc_max_target"))),
+    ):
         for short, cmd in controls:
             payload, retain = configs[f"{mqtt.DISCOVERY_PREFIX}/{domain}/{mqtt.NODE}/{short}/config"]
             assert payload, f"{cmd} discovery was not restored after {failure} recovery"
@@ -1026,8 +1082,11 @@ def test_main_retains_last_good_snapshot_through_failure_and_recovery(monkeypatc
             return battery
 
         async def get_location(self):
-            return _obj(gpsLatitude=51.5, gpsLongitude=-0.1,
-                        lastUpdateTime=main.iso(base - 600 if cycle["n"] == 0 else clock["t"]))
+            return _obj(
+                gpsLatitude=51.5,
+                gpsLongitude=-0.1,
+                lastUpdateTime=main.iso(base - 600 if cycle["n"] == 0 else clock["t"]),
+            )
 
     fc = wire_main(real_poll)
     monkeypatch.setattr(main, "poll_once", real_poll)
@@ -1148,34 +1207,38 @@ def test_main_snapshot_location_no_fix_and_optout(monkeypatch, wire_main, locati
 
 def test_main_runs_one_successful_cycle(wire_main):
     async def poll(stop, *a, **k):
-        stop.set()                                # end the loop after this iteration
-        return ({"battery_level": 80, "charger_plug_status": "Connected",
-                 "charging": "on", "plug_suspect": "off"},
-                {"latitude": 51.5, "longitude": -0.1})
+        stop.set()  # end the loop after this iteration
+        return (
+            {"battery_level": 80, "charger_plug_status": "Connected", "charging": "on", "plug_suspect": "off"},
+            {"latitude": 51.5, "longitude": -0.1},
+        )
 
     fc = wire_main(poll)
     asyncio.run(main.main())
     topics = [t for t, _, _ in fc.pubs]
     assert mqtt.STATE_TOPIC in topics
-    assert mqtt.ATTR_TOPIC in topics              # location attrs published
+    assert mqtt.ATTR_TOPIC in topics  # location attrs published
     # ...and NOTHING on the tracker state topic: a state payload becomes location_name, which
     # outranks the lat/lon attributes and pins the tracker to it. This assertion used to require
     # the write that caused the bug, so it now guards the fix.
     assert mqtt.TRACKER_STATE_TOPIC not in topics
-    assert [(p, r) for t, p, r in fc.pubs if t == mqtt.AVAIL_TOPIC] == [
-        ("online", True), ("offline", True)]
+    assert [(p, r) for t, p, r in fc.pubs if t == mqtt.AVAIL_TOPIC] == [("online", True), ("offline", True)]
     for topic in (mqtt.STATE_TOPIC, mqtt.ATTR_TOPIC):
         assert all(r is True for t, _, r in fc.pubs if t == topic)
     assert fc.stopped is True and fc.disconnected is True
     assert main.load_state()["last_success"] > 0
 
 
-@pytest.mark.parametrize("publish_location,enable_refresh,expected", [
-    (True, False, False), (True, True, True), (False, True, False), (None, None, False)])
+@pytest.mark.parametrize(
+    "publish_location,enable_refresh,expected",
+    [(True, False, False), (True, True, True), (False, True, False), (None, None, False)],
+)
 def test_main_tells_deploy_whether_the_refresh_button_exists(
-        monkeypatch, wire_main, publish_location, enable_refresh, expected):
+    monkeypatch, wire_main, publish_location, enable_refresh, expected
+):
     """deploy keeps the Refresh Location tile only on this verdict, so it must be the core's own
     publish condition. None is an unconfigured core: withhold, the safe direction."""
+
     async def poll(stop, *a, **k):
         stop.set()
         return ({"battery_level": 80}, None)
@@ -1231,7 +1294,7 @@ def test_relogin_only_on_auth_error_or_every_third_failure(monkeypatch, wire_mai
         calls["n"] += 1
         if calls["n"] == 5:
             stop.set()
-        raise RuntimeError("Kamereon unreachable")   # never auth-flavoured
+        raise RuntimeError("Kamereon unreachable")  # never auth-flavoured
 
     fc = wire_main(poll)
     _skip_real_sleeps(monkeypatch)
@@ -1255,8 +1318,8 @@ def test_relogin_only_on_auth_error_or_every_third_failure(monkeypatch, wire_mai
 
     monkeypatch.setattr(main, "VehicleSession", make_spy)
     asyncio.run(main.main())
-    assert spy["session"].invalidations == [3]   # 1st and 2nd skipped, 3rd re-logs in
-    assert len(fc.pubs) > 0   # sanity: the loop actually ran
+    assert spy["session"].invalidations == [3]  # 1st and 2nd skipped, 3rd re-logs in
+    assert len(fc.pubs) > 0  # sanity: the loop actually ran
 
 
 def test_relogin_on_every_auth_failure(monkeypatch, wire_main):
@@ -1290,13 +1353,14 @@ def test_relogin_on_every_auth_failure(monkeypatch, wire_main):
 
     monkeypatch.setattr(main, "VehicleSession", make_spy)
     asyncio.run(main.main())
-    assert spy["session"].invalidations == [1, 2]   # every failure, not just every 3rd
+    assert spy["session"].invalidations == [1, 2]  # every failure, not just every 3rd
     assert len(fc.pubs) > 0
 
 
 def _one_failed_poll(monkeypatch, wire_main, err):
     """main() through a single poll that raises `err`: the state documents it published, and how
     many times the Renault session was thrown away (invalidate) on that one failure."""
+
     async def poll(stop, *a, **k):
         stop.set()
         raise err
@@ -1319,10 +1383,13 @@ def _one_failed_poll(monkeypatch, wire_main, err):
     return [json.loads(p) for t, p, _ in fc.pubs if t == mqtt.STATE_TOPIC], seen["invalidated"]
 
 
-@pytest.mark.parametrize("err", [
-    pytest.param(UnauthorizedException("err.func.wired.unauthorized", "Not authorized"), id="kamereon"),
-    pytest.param(NotAuthenticatedException("Authentication expired."), id="expired-session"),
-])
+@pytest.mark.parametrize(
+    "err",
+    [
+        pytest.param(UnauthorizedException("err.func.wired.unauthorized", "Not authorized"), id="kamereon"),
+        pytest.param(NotAuthenticatedException("Authentication expired."), id="expired-session"),
+    ],
+)
 def test_kamereon_unauthorized_is_an_auth_failure(monkeypatch, wire_main, err):
     # str() is "('err.func.wired.unauthorized', 'Not authorized')", which no keyword match catches,
     # so it read as an ordinary failure. The gap predates 0.5.14, which only gives the reply its
@@ -1330,8 +1397,7 @@ def test_kamereon_unauthorized_is_an_auth_failure(monkeypatch, wire_main, err):
     published, invalidated = _one_failed_poll(monkeypatch, wire_main, err)
     assert published and all(d["api_auth_failure"] == "on" for d in published)
     assert main._LATEST["data"]["api_auth_failure"] == "on"
-    assert invalidated == 1        # a rejected token is dropped at once, not on every third failure
-
+    assert invalidated == 1  # a rejected token is dropped at once, not on every third failure
 
 
 def test_two_factor_account_is_an_auth_failure(monkeypatch, wire_main):
@@ -1361,10 +1427,13 @@ def test_main_exits_without_required_config(monkeypatch):
         asyncio.run(main.main())
 
 
-@pytest.mark.parametrize("interval,expected", [
-    (3600, [3600, 3600, 3600, 3600]),        # a slow interval must not retry faster when failing
-    (300, [300, 600, 1200, 1800, 1800]),     # a fast one still backs off to the 30-minute cap
-])
+@pytest.mark.parametrize(
+    "interval,expected",
+    [
+        (3600, [3600, 3600, 3600, 3600]),  # a slow interval must not retry faster when failing
+        (300, [300, 600, 1200, 1800, 1800]),  # a fast one still backs off to the 30-minute cap
+    ],
+)
 def test_failure_backoff_never_drops_below_the_interval(monkeypatch, wire_main, interval, expected):
     polls = {"n": 0}
 
@@ -1379,7 +1448,7 @@ def test_failure_backoff_never_drops_below_the_interval(monkeypatch, wire_main, 
     delays, real_wait_for = [], asyncio.wait_for
 
     async def fake_wait_for(aw, timeout):
-        if getattr(aw, "__qualname__", "") == "Event.wait":   # the inter-poll sleep, not the poll
+        if getattr(aw, "__qualname__", "") == "Event.wait":  # the inter-poll sleep, not the poll
             delays.append(timeout)
             aw.close()
             raise asyncio.TimeoutError
@@ -1446,8 +1515,11 @@ def test_renault_session_is_created_with_the_api_timeout(monkeypatch, path):
 def test_no_client_session_in_main_escapes_the_timeout_tests():
     """A new session in main.py fails here until it passes a timeout and gets a SESSION_PATHS entry."""
     tree = ast.parse(Path(main.__file__).read_text())
-    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
-             and isinstance(n.func, ast.Attribute) and n.func.attr == "ClientSession"]
+    calls = [
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "ClientSession"
+    ]
     assert len(calls) == len(SESSION_PATHS)
     assert all(any(kw.arg == "timeout" for kw in c.keywords) for c in calls)
 
@@ -1510,6 +1582,7 @@ class _FakeWS:
 class _FakeCS:
     """Stands in for aiohttp.ClientSession for the WS connect (the dashboard YAML is now
     read locally from DASHBOARD_DIR, so no HTTP fetch is mocked)."""
+
     ws = None
 
     async def __aenter__(self):
@@ -1533,8 +1606,7 @@ _DASH_YAML = (
 
 
 def _deploy_env(monkeypatch, **over):
-    base = {"R5_DEPLOY_DASHBOARD": "standard", "SUPERVISOR_TOKEN": "tok",
-            "R5_DASHBOARD_URL_PATH": "renault-5"}
+    base = {"R5_DEPLOY_DASHBOARD": "standard", "SUPERVISOR_TOKEN": "tok", "R5_DASHBOARD_URL_PATH": "renault-5"}
     base.update(over)
     for k, v in base.items():
         if v is None:
@@ -1558,11 +1630,14 @@ def test_run_deploy_creates_dashboard_and_rewrites_assets(monkeypatch):
     _FakeCS.ws = ws
     monkeypatch.setattr(deploy.aiohttp, "ClientSession", _FakeCS)
     asyncio.run(deploy.run_deploy())
-    assert ws.created_resource is not None          # font registered (none existed)
-    assert ws.created_dashboard is not None          # url_path was absent => created
+    assert ws.created_resource is not None  # font registered (none existed)
+    assert ws.created_dashboard is not None  # url_path was absent => created
     assert ws.saved is not None
     txt = json.dumps(ws.saved["config"])
-    assert "cdn.jsdelivr.net/gh/MatthewHobbs/r5-ha-addon@main/renault_5/dashboards/Images/Background/r5_background.webp" in txt
+    assert (
+        "cdn.jsdelivr.net/gh/MatthewHobbs/r5-ha-addon@main/renault_5/dashboards/Images/Background/r5_background.webp"
+        in txt
+    )
     assert "/local/backgrounds/unmapped.png" in txt  # unmapped reference left untouched
 
 
@@ -1619,7 +1694,7 @@ def test_run_deploy_both_installs_two_dashboards(monkeypatch):
     # standard at the configured path, bubble at <path>-bubble
     assert ws.created_paths == ["renault-5", "renault-5-bubble"]
     assert ws.saved_paths == ["renault-5", "renault-5-bubble"]
-    assert ws.created_resource is not None          # font registered once for the run
+    assert ws.created_resource is not None  # font registered once for the run
 
 
 def test_run_deploy_render_override_and_redeploy(monkeypatch):
@@ -1630,10 +1705,10 @@ def test_run_deploy_render_override_and_redeploy(monkeypatch):
     _FakeCS.ws = ws
     monkeypatch.setattr(deploy.aiohttp, "ClientSession", _FakeCS)
     asyncio.run(deploy.run_deploy())
-    assert ws.created_dashboard is None              # already existed => not recreated
-    assert ws.saved is not None                      # redeploy overwrote config
+    assert ws.created_dashboard is None  # already existed => not recreated
+    assert ws.saved is not None  # redeploy overwrote config
     txt = json.dumps(ws.saved["config"])
-    assert "Images/Models/Iconic/midnight-blue-iconic.webp" in txt   # render override applied
+    assert "Images/Models/Iconic/midnight-blue-iconic.webp" in txt  # render override applied
 
 
 def test_run_deploy_leaves_existing_dashboard_alone(monkeypatch):
@@ -1642,8 +1717,8 @@ def test_run_deploy_leaves_existing_dashboard_alone(monkeypatch):
     _FakeCS.ws = ws
     monkeypatch.setattr(deploy.aiohttp, "ClientSession", _FakeCS)
     asyncio.run(deploy.run_deploy())
-    assert ws.created_resource is None               # font already present => skipped
-    assert ws.created_dashboard is None and ws.saved is None   # left intact (no redeploy)
+    assert ws.created_resource is None  # font already present => skipped
+    assert ws.created_dashboard is None and ws.saved is None  # left intact (no redeploy)
 
 
 def test_run_deploy_noop_when_disabled(monkeypatch, caplog):
@@ -1652,7 +1727,7 @@ def test_run_deploy_noop_when_disabled(monkeypatch, caplog):
     with caplog.at_level(logging.DEBUG):
         asyncio.run(deploy.run_deploy())
     assert opened == []
-    assert _warnings(caplog) == []     # "none" is a choice, not an unrecognised style
+    assert _warnings(caplog) == []  # "none" is a choice, not an unrecognised style
 
 
 def test_run_deploy_skips_unknown_style(monkeypatch, caplog):
@@ -1676,10 +1751,10 @@ def test_run_deploy_skips_without_supervisor_token(monkeypatch, caplog):
 def test_run_deploy_swallows_runtime_errors(monkeypatch):
     _deploy_env(monkeypatch)
     ws = _FakeWS()
-    ws._auth_ok_type = "auth_invalid"                # auth handshake fails
+    ws._auth_ok_type = "auth_invalid"  # auth handshake fails
     _FakeCS.ws = ws
     monkeypatch.setattr(deploy.aiohttp, "ClientSession", _FakeCS)
-    asyncio.run(deploy.run_deploy())                 # error is caught; poller must survive
+    asyncio.run(deploy.run_deploy())  # error is caught; poller must survive
     assert ws.saved is None
 
 
@@ -1701,21 +1776,29 @@ def test_ws_auth_then_commands():
     async def scenario():
         api = deploy._WS(ws, "token")
         await api.auth()
-        results = [await api.dashboards(),
-                   await api.create_dashboard("renault-5", "Renault 5"),
-                   await api.save_config("renault-5", config),
-                   await api.resources(),
-                   await api.create_resource("https://font")]
-        assert results == [[{"url_path": "renault-5"}], {"id": "dash"}, None,
-                           [{"id": "font-1"}], {"id": "res"}]
+        results = [
+            await api.dashboards(),
+            await api.create_dashboard("renault-5", "Renault 5"),
+            await api.save_config("renault-5", config),
+            await api.resources(),
+            await api.create_resource("https://font"),
+        ]
+        assert results == [[{"url_path": "renault-5"}], {"id": "dash"}, None, [{"id": "font-1"}], {"id": "res"}]
 
     asyncio.run(scenario())
     assert ws.sent == [
         {"type": "auth", "access_token": "token"},
         {"id": 1, "type": "lovelace/dashboards/list"},
-        {"id": 2, "type": "lovelace/dashboards/create", "url_path": "renault-5",
-         "title": "Renault 5", "icon": "mdi:car-sports", "mode": "storage",
-         "show_in_sidebar": True, "require_admin": False},
+        {
+            "id": 2,
+            "type": "lovelace/dashboards/create",
+            "url_path": "renault-5",
+            "title": "Renault 5",
+            "icon": "mdi:car-sports",
+            "mode": "storage",
+            "show_in_sidebar": True,
+            "require_admin": False,
+        },
         {"id": 3, "type": "lovelace/config/save", "url_path": "renault-5", "config": config},
         {"id": 4, "type": "lovelace/resources"},
         {"id": 5, "type": "lovelace/resources/create", "url": "https://font", "res_type": "css"},
@@ -1728,8 +1811,7 @@ def test_ws_cmd_raises_on_unsuccessful_result():
             self._last = payload
 
         async def receive_json(self):
-            return {"id": self._last["id"], "type": "result",
-                    "success": False, "error": {"message": "denied"}}
+            return {"id": self._last["id"], "type": "result", "success": False, "error": {"message": "denied"}}
 
     api = deploy._WS(WS(), "tok")
     with pytest.raises(RuntimeError):
@@ -1751,8 +1833,8 @@ def test_detect_supported_tolerates_action_probe_error():
             pass
 
     sup = asyncio.run(main.detect_supported(Sess()))
-    assert "actions/lights-start" in sup          # other actions still detected
-    assert "actions/horn-start" not in sup        # the one whose probe errored is omitted
+    assert "actions/lights-start" in sup  # other actions still detected
+    assert "actions/horn-start" not in sup  # the one whose probe errored is omitted
 
 
 # --------------------------------------------------------------------------- #
@@ -1760,7 +1842,7 @@ def test_detect_supported_tolerates_action_probe_error():
 # --------------------------------------------------------------------------- #
 def test_main_redacts_secret_in_error_snapshot(monkeypatch, wire_main):
     async def poll(stop, *a, **k):
-        stop.set()                             # end the loop after this iteration
+        stop.set()  # end the loop after this iteration
         # an error carrying the VIN (as a real Kamereon URL error would)
         raise RuntimeError("403 at https://api/accounts/A/vehicles/SECRETVIN123/charges")
 
@@ -1852,7 +1934,9 @@ def test_hvac_breaker_real_poll_trip_retry_recovery_and_bounded_logging(caplog):
     assert main._BREAKER_SKIPS["hvac-settings"] == 0
     assert data["climate_schedule_mode"] == "Scheduled"
     assert data["climate_ready_time"] == "Mon 07:15"
-    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING and "hvac-settings" in r.getMessage()]
+    warnings = [
+        r.getMessage() for r in caplog.records if r.levelno == logging.WARNING and "hvac-settings" in r.getMessage()
+    ]
     assert len(warnings) == main.BREAKER_TRIP
     assert "pausing it" in warnings[-1]
     infos = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO and "hvac-settings" in r.getMessage()]
@@ -1863,6 +1947,7 @@ def test_the_climate_sensors_are_availability_gated_not_blanked():
     """The hvac-settings breaker stops writing these keys; without the gating they render as
     empty strings, which is what three releases of breaker work left behind."""
     import catalog
+
     assert catalog.DATA_GATED_SENSORS == {"r5_climate_schedule_mode", "r5_climate_ready_time"}
     for obj in catalog.DATA_GATED_SENSORS:
         assert obj in catalog.SENSORS, f"{obj} gated but not published"

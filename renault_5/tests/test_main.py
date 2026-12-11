@@ -3,6 +3,7 @@ split (unit conversion, enum decoding, schedule summaries, plug-suspect detectio
 control-layer command/number maps, the cached login session, and the poll_once integration
 contract. The config/util/debug/charge/mqtt seams are covered in their own test modules.
 """
+
 import catalog
 import main
 import pytest
@@ -43,15 +44,21 @@ def test_not_charging():
 # KCM charge-schedule summary (from the ev/settings payload we already fetch)
 # --------------------------------------------------------------------------- #
 def test_charge_schedule_fields_extracts_kcm_settings():
-    settings = {"preconditioningTemperature": 21, "chargeModeRq": "scheduled_charge",
-                "chargeTimeStart": "0420", "chargeDuration": 480}
+    settings = {
+        "preconditioningTemperature": 21,
+        "chargeModeRq": "scheduled_charge",
+        "chargeTimeStart": "0420",
+        "chargeDuration": 480,
+    }
     out = main._charge_schedule_fields(settings)
-    assert out["charge_schedule_mode"] == "Scheduled Charge"   # underscores -> title case
-    assert out["scheduled_charge_start"] == "04:20"            # bare HHMM -> HH:MM
+    assert out["charge_schedule_mode"] == "Scheduled Charge"  # underscores -> title case
+    assert out["scheduled_charge_start"] == "04:20"  # bare HHMM -> HH:MM
     assert out["scheduled_charge_duration"] == 480
-    expected = {obj[len("r5_"):] for obj in catalog.SENSORS
-                if obj.endswith(("charge_schedule_mode", "scheduled_charge_start",
-                                 "scheduled_charge_duration"))}
+    expected = {
+        obj[len("r5_") :]
+        for obj in catalog.SENSORS
+        if obj.endswith(("charge_schedule_mode", "scheduled_charge_start", "scheduled_charge_duration"))
+    }
     assert set(out) == expected
 
 
@@ -76,14 +83,17 @@ class _HvacSettings:
 
 
 def test_hvac_schedule_fields_active_schedule():
-    settings = _HvacSettings("scheduled_value", [
-        _Sched(False, monday=_Day("T06:00Z")),                       # inactive -> ignored
-        _Sched(True, monday=_Day("T07:00Z"), friday=_Day("0830")),   # active
-    ])
+    settings = _HvacSettings(
+        "scheduled_value",
+        [
+            _Sched(False, monday=_Day("T06:00Z")),  # inactive -> ignored
+            _Sched(True, monday=_Day("T07:00Z"), friday=_Day("0830")),  # active
+        ],
+    )
     out = main._hvac_schedule_fields(settings)
     assert out["climate_schedule_mode"] == "Scheduled Value"
-    assert out["climate_ready_time"] == "Mon 07:00, Fri 08:30"       # only the active schedule
-    expected = {obj[len("r5_"):] for obj in catalog.SENSORS if obj.startswith("r5_climate_")}
+    assert out["climate_ready_time"] == "Mon 07:00, Fri 08:30"  # only the active schedule
+    expected = {obj[len("r5_") :] for obj in catalog.SENSORS if obj.startswith("r5_climate_")}
     assert set(out) == expected
 
 
@@ -113,8 +123,7 @@ def test_last_charge_data_keys_match_sensor_object_ids(monkeypatch):
 # --------------------------------------------------------------------------- #
 def test_command_actions_cover_every_button():
     # ACTION_BUTTONS is keyed by object_id; the command suffix is the override or the short form.
-    cmds = {catalog.BUTTON_CMD_OVERRIDES.get(oid, oid.removeprefix("r5_"))
-            for oid in main.ACTION_BUTTONS}
+    cmds = {catalog.BUTTON_CMD_OVERRIDES.get(oid, oid.removeprefix("r5_")) for oid in main.ACTION_BUTTONS}
     assert cmds == set(main.COMMAND_ACTIONS)
 
 
@@ -147,9 +156,13 @@ def test_command_actions_dispatch_to_real_methods(monkeypatch):
             return {"preconditioningTemperature": 19}
 
     async def scenario():
-        for cmd, expect in [("charge_start", "set_charge_start"), ("horn", "start_horn"),
-                            ("lights", "start_lights"), ("hvac_stop", "set_ac_stop"),
-                            ("refresh_location", "refresh_location")]:
+        for cmd, expect in [
+            ("charge_start", "set_charge_start"),
+            ("horn", "start_horn"),
+            ("lights", "start_lights"),
+            ("hvac_stop", "set_ac_stop"),
+            ("refresh_location", "refresh_location"),
+        ]:
             v = FakeVehicle()
             await main.COMMAND_ACTIONS[cmd](v)
             assert expect in v.calls
@@ -162,12 +175,15 @@ def test_command_actions_dispatch_to_real_methods(monkeypatch):
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("options,expected_temp,expected_acct", [
-    ({}, None, ""),
-    ({"precondition_temperature": None, "account_id": None}, None, ""),
-    ({"precondition_temperature": "", "account_id": ""}, None, ""),
-    ({"precondition_temperature": 22, "account_id": "acct-42"}, 22.0, "acct-42"),
-])
+@pytest.mark.parametrize(
+    "options,expected_temp,expected_acct",
+    [
+        ({}, None, ""),
+        ({"precondition_temperature": None, "account_id": None}, None, ""),
+        ({"precondition_temperature": "", "account_id": ""}, None, ""),
+        ({"precondition_temperature": 22, "account_id": "acct-42"}, 22.0, "acct-42"),
+    ],
+)
 def test_run_sh_normalises_bashio_null_for_optional_settings(
     tmp_path, monkeypatch, options, expected_temp, expected_acct
 ):
@@ -224,7 +240,9 @@ source "{run_sh}"
     proc = subprocess.run(
         ["bash", "-c", script],
         env={**os.environ, "OPTIONS_JSON": json.dumps(options)},
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     exported = json.loads(proc.stdout.strip())
     monkeypatch.setenv("R5_PRECONDITION_TEMPERATURE", exported["R5_PRECONDITION_TEMPERATURE"])
@@ -254,15 +272,9 @@ def test_every_optional_schema_key_uses_opt_in_run_sh(tmp_path):
     assert opt_keys
 
     run_text = (addon_dir / "run.sh").read_text(encoding="utf-8")
-    raw_keys = sorted(
-        k for k in opt_keys
-        if re.search(rf"bashio::config\s+['\"]?{re.escape(k)}['\"]?\b", run_text)
-    )
+    raw_keys = sorted(k for k in opt_keys if re.search(rf"bashio::config\s+['\"]?{re.escape(k)}['\"]?\b", run_text))
     assert not raw_keys, f"optional schema keys exported with raw bashio::config: {raw_keys}"
-    missing_opt = sorted(
-        k for k in opt_keys
-        if not re.search(rf"\bopt\s+['\"]?{re.escape(k)}['\"]?\b", run_text)
-    )
+    missing_opt = sorted(k for k in opt_keys if not re.search(rf"\bopt\s+['\"]?{re.escape(k)}['\"]?\b", run_text))
     assert not missing_opt, f"optional schema keys not exported via opt(): {missing_opt}"
 
     env_vars = {}
@@ -308,12 +320,14 @@ print("null" if v is None else v, end="")
     fi
 }}
 export PATH="{fake_bin}:$PATH"
-source "{addon_dir / 'run.sh'}"
+source "{addon_dir / "run.sh"}"
 """
     proc = subprocess.run(
         ["bash", "-c", script],
         env={**os.environ, "OPTIONS_JSON": "{}"},
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     exported = json.loads(proc.stdout.strip())
     assert exported == {env: "" for env in env_vars.values()}
@@ -321,6 +335,7 @@ source "{addon_dir / 'run.sh'}"
 
 def test_start_climate_sends_the_option_when_set(monkeypatch):
     import asyncio
+
     monkeypatch.setenv("R5_PRECONDITION_TEMPERATURE", "23")
 
     class V:
@@ -359,8 +374,12 @@ def test_vehicle_session_wires_transport_login_and_reauthenticates(monkeypatch, 
     import asyncio
 
     calls = {"login": 0, "closed": 0, "sessions": []}
-    settings = {"R5_USERNAME": "driver@example.invalid", "R5_PASSWORD": "test-only",
-                "R5_ACCOUNT_ID": "test-account", "R5_VIN": "test-vin"}
+    settings = {
+        "R5_USERNAME": "driver@example.invalid",
+        "R5_PASSWORD": "test-only",
+        "R5_ACCOUNT_ID": "test-account",
+        "R5_VIN": "test-vin",
+    }
     vehicles = [object(), object()]
     failures = int(first_attempt != "success")
 
@@ -414,7 +433,7 @@ def test_vehicle_session_wires_transport_login_and_reauthenticates(monkeypatch, 
         assert first is again is vehicles[0]
         assert calls["login"] == 1 + failures
 
-        await vs.invalidate()            # drop the session
+        await vs.invalidate()  # drop the session
         assert calls["closed"] == 1 + failures
         assert await vs.vehicle() is vehicles[1]
         assert calls["login"] == 2 + failures
@@ -431,6 +450,7 @@ def test_vehicle_session_wires_transport_login_and_reauthenticates(monkeypatch, 
 # --------------------------------------------------------------------------- #
 def test_selected_render_resolves_trim_folder(monkeypatch):
     import deploy
+
     monkeypatch.setenv("R5_CAR_RENDER", "midnight-blue-iconic")
     assert deploy._selected_render() == "Images/Models/Iconic/midnight-blue-iconic.webp"
     monkeypatch.setenv("R5_CAR_RENDER", "matte-grey-roland-garros")
@@ -485,18 +505,31 @@ class _FakeVehicle:
 
     async def get_hvac_status(self):
         self._maybe("hvac")
-        return _obj(externalTemperature=9, internalTemperature=20, hvacStatus="off",
-                    socThreshold=30, lastUpdateTime="t")
+        return _obj(
+            externalTemperature=9, internalTemperature=20, hvacStatus="off", socThreshold=30, lastUpdateTime="t"
+        )
 
     async def get_charge_schedule(self):
         self._maybe("sched")
-        return {"preconditioningTemperature": 21, "preconditioningHeatedStrgWheel": True,
-                "preconditioningHeatedLeftSeat": False, "preconditioningHeatedRightSeat": True}
+        return {
+            "preconditioningTemperature": 21,
+            "preconditioningHeatedStrgWheel": True,
+            "preconditioningHeatedLeftSeat": False,
+            "preconditioningHeatedRightSeat": True,
+        }
 
     async def get_hvac_settings(self):
         self._maybe("hvac_settings")
-        sched = _obj(activated=True, monday=_obj(readyAtTime="T07:00Z"), tuesday=None,
-                     wednesday=None, thursday=None, friday=None, saturday=None, sunday=None)
+        sched = _obj(
+            activated=True,
+            monday=_obj(readyAtTime="T07:00Z"),
+            tuesday=None,
+            wednesday=None,
+            thursday=None,
+            friday=None,
+            saturday=None,
+            sunday=None,
+        )
         return _obj(mode="scheduled", schedules=[sched])
 
     async def get_battery_soc(self):
@@ -526,6 +559,7 @@ class _FakeSession:
 
 def _poll(vehicle, supported, monkeypatch):
     import asyncio
+
     monkeypatch.delenv("R5_DEBUG_DUMP", raising=False)
     monkeypatch.setattr(main, "now_ts", lambda: 1000.0)
     return asyncio.run(main.poll_once(_FakeSession(vehicle), {}, 52.0, supported, "mi"))
@@ -537,8 +571,11 @@ def test_poll_once_produces_every_core_sensor_key(monkeypatch):
     # every published sensor key (minus r5_) except last_charge_* (needs a completed session)
     # and last_successful_poll, which is OUR clock rather than the car's — the poll loop stamps
     # it after poll_once returns, so poll_once legitimately never produces it.
-    core = {obj.removeprefix("r5_") for obj in catalog.SENSORS
-            if "last_charge" not in obj and obj != "r5_last_successful_poll"}
+    core = {
+        obj.removeprefix("r5_")
+        for obj in catalog.SENSORS
+        if "last_charge" not in obj and obj != "r5_last_successful_poll"
+    }
     assert core - produced == set(), f"poll_once did not produce: {core - produced}"
     # the key the success-log line reads must exist (regression guard for the log-key bug)
     assert "charger_plug_status" in data
@@ -570,5 +607,5 @@ def test_unauthorized_on_an_optional_request_is_swallowed_by_poll_once(monkeypat
 
 def test_poll_once_degrades_when_one_endpoint_fails(monkeypatch):
     data, _loc = _poll(_FakeVehicle(fail={"hvac"}), {"charge-mode", "pressure"}, monkeypatch)
-    assert "cabin_temperature" not in data and "hvac_status" not in data   # hvac skipped
-    assert "battery_level" in data and "charger_plug_status" in data       # rest survive
+    assert "cabin_temperature" not in data and "hvac_status" not in data  # hvac skipped
+    assert "battery_level" in data and "charger_plug_status" in data  # rest survive

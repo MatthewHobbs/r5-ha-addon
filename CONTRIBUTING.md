@@ -269,7 +269,7 @@ which rebuilds and repushes. `.trivyignore` is read from the tagged commit, so a
 to land before the tag.
 
 **What reaches users on merge, whatever the version.** Batching holds back the container image
-only. The Supervisor reads the add-on's *files* straight from `main`, so a merge that changes
+only. The Supervisor reads the add-on's _files_ straight from `main`, so a merge that changes
 `config.yaml` (options, schema, `image`, `arch`, `slug`), `build.yaml`, `apparmor.txt`, `DOCS.md`
 or `CHANGELOG.md` is visible to users immediately, while they still run the previous image. Such
 a change must work with the currently released image. Adding an option the old image ignores is
@@ -283,7 +283,7 @@ branches are **squash-merged** to `main` and deleted once merged.
 
 - **MQTT entity ids.** HA ignores the discovery `object_id`; the real `entity_id` is
   `slug(device name + " " + friendly name)`. Derive ids (for dashboards and tests) from the
-  *names*, not from `object_id`.
+  _names_, not from `object_id`.
 - **Secrets never get logged.** The credentials (My Renault username/password, VIN, account_id,
   GPS) are sensitive. `debug_dump: true` logs decoded API responses but masks them first (the
   core's `renault_mqtt.debug` key masking plus `renault_mqtt.config.redact`, also applied to every
@@ -297,7 +297,7 @@ branches are **squash-merged** to `main` and deleted once merged.
   a header and is not logged. The clamp keeps those records from ever being created; `debug_dump` is the redacted
   route.
 - **Dashboards live under `renault_5/dashboards/`**, bundled into the image (`COPY
-  dashboards/*.txt` in the Dockerfile) and read locally by `deploy.py` (no runtime
+dashboards/*.txt` in the Dockerfile) and read locally by `deploy.py` (no runtime
   raw.githubusercontent.com fetch), as in the A290 add-on. Images are served via the jsDelivr
   CDN (`renault_5/dashboards/Images/...` at the version tag). They keep Topolino65's design, but
   the entity ids are this add-on's own (`sensor.r5_*`): Topolino65's dashboards use

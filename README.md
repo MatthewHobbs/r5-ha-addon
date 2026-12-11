@@ -30,8 +30,8 @@ app's **bundled dashboards** (`deploy_dashboard: standard` by default for new in
 [Alpine A290 app](https://github.com/MatthewHobbs/a290-ha-addon) (the R5 E-Tech and Alpine
 A290 share the same Renault EV platform).
 
-| Standard dashboard | Bubble dashboard | Smart Charging |
-| --- | --- | --- |
+| Standard dashboard                                                                                 | Bubble dashboard                                                                               | Smart Charging                                                                                       |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [![Standard dashboard](docs/screenshots/standard-iphone-15-pro.png)](docs/dashboards-on-mobile.md) | [![Bubble dashboard](docs/screenshots/bubble-iphone-15-pro.png)](docs/dashboards-on-mobile.md) | [![Smart Charging](docs/screenshots/smart-charging-iphone-15-pro.png)](docs/dashboards-on-mobile.md) |
 
 > The bundled dashboards start from Topolino65's design; where they go **beyond** it (the Smart
@@ -43,7 +43,7 @@ location) — **you do not need Home Assistant's `renault` integration**.
 > [!IMPORTANT]
 > **Untested on an actual Renault 5 — I don't own one.** I drive an **Alpine A290**, and
 > this app is back-ported from the [A290 app](https://github.com/MatthewHobbs/a290-ha-addon),
-> which *does* work on my car. The R5 E-Tech and A290 share the same Renault EV platform, so
+> which _does_ work on my car. The R5 E-Tech and A290 share the same Renault EV platform, so
 > this **should** work on an R5 — but I can't verify it on real hardware. Please give it a
 > go and **[open an issue](https://github.com/MatthewHobbs/r5-ha-addon/issues)** to let me
 > know whether it does or doesn't. I'm very happy to work with an R5 owner to fix anything
@@ -72,22 +72,22 @@ Install these **before** the dashboards will render correctly.
 
 ### Apps (Settings → Apps)
 
-| Dependency | Why | Required? |
-| --- | --- | --- |
-| **Mosquitto broker** | The MQTT broker the app publishes to (auto-discovered). | ✅ Required |
-| **Renault 5** (this repo) | The data layer + control buttons. | ✅ Required |
+| Dependency                | Why                                                     | Required?   |
+| ------------------------- | ------------------------------------------------------- | ----------- |
+| **Mosquitto broker**      | The MQTT broker the app publishes to (auto-discovered). | ✅ Required |
+| **Renault 5** (this repo) | The data layer + control buttons.                       | ✅ Required |
 
 ### Frontend cards (via [HACS](https://hacs.xyz) → Frontend)
 
 The dashboards are built from custom Lovelace cards. Install **HACS** first, then:
 
-| Card (HACS name) | Used by | Required? |
-| --- | --- | --- |
-| **card-mod** (`thomasloven/lovelace-card-mod`) | styling/fonts on **both** dashboards | ✅ Required (both) |
-| **Mushroom** (`piitaya/lovelace-mushroom`) | most **standard** tiles; a few on Bubble | ✅ Required (both) |
-| **Button Card** (`custom-cards/button-card`) | tiles on the **standard** dashboard (one on Bubble) | ✅ Required (both) |
-| **Browser Mod** (`nielsfaber/browser_mod`) | the tap-to-open diagnostic pop-ups on the **standard** dashboard | ✅ Standard (pop-ups) |
-| **Bubble Card** (`Clooos/Bubble-Card`) | the **Bubble** dashboard (incl. its own pop-ups) | ◻️ Bubble only |
+| Card (HACS name)                               | Used by                                                          | Required?             |
+| ---------------------------------------------- | ---------------------------------------------------------------- | --------------------- |
+| **card-mod** (`thomasloven/lovelace-card-mod`) | styling/fonts on **both** dashboards                             | ✅ Required (both)    |
+| **Mushroom** (`piitaya/lovelace-mushroom`)     | most **standard** tiles; a few on Bubble                         | ✅ Required (both)    |
+| **Button Card** (`custom-cards/button-card`)   | tiles on the **standard** dashboard (one on Bubble)              | ✅ Required (both)    |
+| **Browser Mod** (`nielsfaber/browser_mod`)     | the tap-to-open diagnostic pop-ups on the **standard** dashboard | ✅ Standard (pop-ups) |
+| **Bubble Card** (`Clooos/Bubble-Card`)         | the **Bubble** dashboard (incl. its own pop-ups)                 | ◻️ Bubble only        |
 
 The car's location uses Home Assistant's **built-in `map` card** — no map plugin or API
 key needed.
@@ -103,8 +103,8 @@ key needed.
   manually as described in [Optional extras](renault_5/dashboards/INSTALLATION.md#optional-extras).
 - **Pretty location** — `sensor.r5_pretty_location` ("Driveway / Home / town"), a template
   sensor with an optional [`places`](https://github.com/custom-components/places)
-   integration. Install the bundled `renault_5/dashboards/Templates/r5_pretty_location.yaml`
-   manually using the same guide. Without it the location card shows the raw tracker.
+  integration. Install the bundled `renault_5/dashboards/Templates/r5_pretty_location.yaml`
+  manually using the same guide. Without it the location card shows the raw tracker.
 
 ## Install
 
@@ -154,22 +154,22 @@ What the Renault 5 E-Tech (model `R5E1VE`) exposes through the Renault/Kamereon 
 app probes `supports_endpoint()` at startup and only publishes what's available, so a
 control the platform forbids is never shown.
 
-| Feature | Endpoint | Renault 5 |
-| --- | --- | --- |
-| Battery / charge / plug status | `battery-status` | ✅ |
-| Mileage | `cockpit` | ✅ |
-| HVAC + outside temperature | `hvac-status` | ✅ |
-| Charge target / min SoC (read **and** set) | `soc-levels` | ✅ |
-| Preconditioning + heated seats | `ev/settings` (`charge-schedule`) | ✅ |
-| GPS location | `location` | ✅ |
-| Start charging | `actions/charge-start` | ✅ (KCM via-settings) — see note |
-| Sound horn | `actions/horn-start` | ✅ |
-| Flash lights | `actions/lights-start` | ✅ |
-| Start / stop climate | `actions/hvac-start` · `actions/hvac-stop` | ✅ |
-| Refresh location | `actions/refresh-location` | ✅ opt-in (off by default — can replace the car's stored position) |
-| Stop charging | `actions/charge-stop` | ❌ not exposed — stop at the charger |
-| Tyre pressure (TPMS) | `pressure` | ❌ forbidden |
-| Charge mode | `charge-mode` | ❌ forbidden |
+| Feature                                    | Endpoint                                   | Renault 5                                                          |
+| ------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------ |
+| Battery / charge / plug status             | `battery-status`                           | ✅                                                                 |
+| Mileage                                    | `cockpit`                                  | ✅                                                                 |
+| HVAC + outside temperature                 | `hvac-status`                              | ✅                                                                 |
+| Charge target / min SoC (read **and** set) | `soc-levels`                               | ✅                                                                 |
+| Preconditioning + heated seats             | `ev/settings` (`charge-schedule`)          | ✅                                                                 |
+| GPS location                               | `location`                                 | ✅                                                                 |
+| Start charging                             | `actions/charge-start`                     | ✅ (KCM via-settings) — see note                                   |
+| Sound horn                                 | `actions/horn-start`                       | ✅                                                                 |
+| Flash lights                               | `actions/lights-start`                     | ✅                                                                 |
+| Start / stop climate                       | `actions/hvac-start` · `actions/hvac-stop` | ✅                                                                 |
+| Refresh location                           | `actions/refresh-location`                 | ✅ opt-in (off by default — can replace the car's stored position) |
+| Stop charging                              | `actions/charge-stop`                      | ❌ not exposed — stop at the charger                               |
+| Tyre pressure (TPMS)                       | `pressure`                                 | ❌ forbidden                                                       |
+| Charge mode                                | `charge-mode`                              | ❌ forbidden                                                       |
 
 ✅ supported · ❌ Renault forbids it (or doesn't expose it) on the R5
 
