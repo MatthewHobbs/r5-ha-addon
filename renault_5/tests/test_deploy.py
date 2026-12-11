@@ -3,6 +3,7 @@
 Mirrors the A290 add-on's suite (the two share this dashboard layer): the standard-dashboard
 Mushroom block, the bubble pop-up "tab", and the main-menu restructure.
 """
+
 import asyncio
 import glob
 import json
@@ -27,7 +28,7 @@ def test_charger_cards_none_when_no_entities_set(monkeypatch):
 
 def test_charger_cards_match_dashboard_style(monkeypatch):
     monkeypatch.setenv("R5_CHARGER_SMART_CHARGE", "switch.octopus_intelligent_smart_charge")
-    monkeypatch.setenv("R5_CHARGER_BUMP_CHARGE", "")        # blank -> skipped
+    monkeypatch.setenv("R5_CHARGER_BUMP_CHARGE", "")  # blank -> skipped
     monkeypatch.setenv("R5_CHARGER_TARGET_SOC", "number.octopus_intelligent_charge_target")
     monkeypatch.setenv("R5_CHARGER_TARGET_TIME", "select.octopus_intelligent_target_time")
     cards = deploy._charger_cards()
@@ -36,9 +37,11 @@ def test_charger_cards_match_dashboard_style(monkeypatch):
     # every control is a Mushroom card (so the number renders as a value, not a light MDC box)
     assert all(c["type"] == "custom:mushroom-entity-card" for c in controls)
     by_entity = {c["entity"]: c for c in controls}
-    assert set(by_entity) == {"switch.octopus_intelligent_smart_charge",
-                              "number.octopus_intelligent_charge_target",
-                              "select.octopus_intelligent_target_time"}   # blank bump skipped
+    assert set(by_entity) == {
+        "switch.octopus_intelligent_smart_charge",
+        "number.octopus_intelligent_charge_target",
+        "select.octopus_intelligent_target_time",
+    }  # blank bump skipped
     # the charge-target number is a plain value card, not an MDC input
     assert "mushroom-shape-icon$" in by_entity["number.octopus_intelligent_charge_target"]["card_mod"]["style"]
     # the switch stays one-tap (toggle), the number/select open more-info (default)
@@ -95,7 +98,7 @@ def test_no_generated_template_card_targets_mushroom_v4_parts(monkeypatch):
     for env in deploy._CHARGER_ENTITIES:
         monkeypatch.setenv(env, "binary_sensor.disp" if env == "R5_CHARGER_DISPATCHING" else "switch.x")
     cards = list(_template_cards([deploy._charger_cards(), deploy._charger_popup()]))
-    assert len(cards) == 2                      # standard badge + bubble pop-up badge
+    assert len(cards) == 2  # standard badge + bubble pop-up badge
     for card in cards:
         assert _v4_targets(card) == []
 
@@ -119,8 +122,7 @@ def test_fetch_dashboard_adds_charger_block_when_configured(tmp_path, monkeypatc
     monkeypatch.setenv("R5_CHARGER_SMART_CHARGE", "switch.x")
     cfg = asyncio.run(deploy._fetch_dashboard("standard"))
     assert cfg["title"] == "Renault 5"
-    assert any(c.get("type") == "heading" and c.get("heading") == "Smart Charging"
-               for c in cfg["views"][0]["cards"])
+    assert any(c.get("type") == "heading" and c.get("heading") == "Smart Charging" for c in cfg["views"][0]["cards"])
 
 
 def test_fetch_dashboard_no_charger_block_when_unset(tmp_path, monkeypatch):
@@ -129,22 +131,30 @@ def test_fetch_dashboard_no_charger_block_when_unset(tmp_path, monkeypatch):
     (tmp_path / "front-end.txt").write_text("- title: Home\n  cards: []\n", encoding="utf-8")
     monkeypatch.setattr(deploy, "DASHBOARD_DIR", str(tmp_path))
     cfg = asyncio.run(deploy._fetch_dashboard("standard"))
-    assert cfg["views"][0]["cards"] == []                    # nothing added
+    assert cfg["views"][0]["cards"] == []  # nothing added
 
 
 def test_add_cards_inserts_beneath_presets_heading():
     # standard dashboard: the block goes directly after the Climate/Charging Presets section —
     # i.e. immediately before the next heading, not at the end of the section.
-    view = {"type": "sections", "sections": [{"type": "grid", "cards": [
-        {"type": "heading", "heading": "Climate/Charging Presets"},
-        {"type": "tile", "entity": "x"},
-        {"type": "heading", "heading": "Last Charge"},
-        {"type": "tile", "entity": "y"},
-    ]}]}
+    view = {
+        "type": "sections",
+        "sections": [
+            {
+                "type": "grid",
+                "cards": [
+                    {"type": "heading", "heading": "Climate/Charging Presets"},
+                    {"type": "tile", "entity": "x"},
+                    {"type": "heading", "heading": "Last Charge"},
+                    {"type": "tile", "entity": "y"},
+                ],
+            }
+        ],
+    }
     new_cards = [{"type": "heading", "heading": "Smart Charging"}, {"type": "a"}]
     deploy._add_cards(view, new_cards)
     cards = view["sections"][0]["cards"]
-    assert cards[2:4] == new_cards                # inserted before the "Last Charge" heading
+    assert cards[2:4] == new_cards  # inserted before the "Last Charge" heading
     assert cards[4]["heading"] == "Last Charge"
 
 
@@ -167,7 +177,7 @@ def test_charger_popup_none_when_unset(monkeypatch):
 def _flat_popup_cards(pop):
     out = {}
     for c in pop["cards"]:
-        for inner in (c["cards"] if c.get("type") == "horizontal-stack" else [c]):
+        for inner in c["cards"] if c.get("type") == "horizontal-stack" else [c]:
             if "entity" in inner:
                 out[inner["entity"]] = inner
     return out
@@ -187,10 +197,10 @@ def test_charger_popup_builds_native_controls(monkeypatch):
     # toggles match the dashboard's other command buttons (dark pill + icon, not a blue fill)
     assert by_entity["switch.smart"]["button_type"] == "name"
     assert by_entity["switch.smart"]["button_action"]["tap_action"]["action"] == "toggle"
-    assert by_entity["number.soc"]["button_type"] == "slider"       # charge target slider
-    assert by_entity["number.soc"]["show_state"] is True            # shows the %
-    assert "FFD60A" in by_entity["number.soc"]["styles"]            # 80% recommendation marker
-    assert by_entity["select.ttime"]["card_type"] == "select"       # target time dropdown
+    assert by_entity["number.soc"]["button_type"] == "slider"  # charge target slider
+    assert by_entity["number.soc"]["show_state"] is True  # shows the %
+    assert "FFD60A" in by_entity["number.soc"]["styles"]  # 80% recommendation marker
+    assert by_entity["select.ttime"]["card_type"] == "select"  # target time dropdown
     # off-peak badge: a Mushroom template card showing the current rate + the window times
     badge = next(c for c in pop["cards"] if c.get("type") == "custom:mushroom-template-card")
     assert "Off-peak" in badge["primary"] and "Peak rate" in badge["primary"]
@@ -224,14 +234,19 @@ def _flat_menu_names(menu):
 
 def _bubble_menu_view():
     def btn(name):
-        return {"type": "custom:bubble-card", "card_type": "button", "button_type": "name",
-                "name": name}
-    menu = {"type": "custom:bubble-card", "card_type": "pop-up", "hash": "#r5", "cards": [
-        {"type": "horizontal-stack", "cards": [btn("Vehicle Status"), btn("Charge Status")]},
-        {"type": "horizontal-stack", "cards": [btn("Activity"), btn("Last Charge")]},
-        btn("Diagnostics"),
-        btn("Location"),
-    ]}
+        return {"type": "custom:bubble-card", "card_type": "button", "button_type": "name", "name": name}
+
+    menu = {
+        "type": "custom:bubble-card",
+        "card_type": "pop-up",
+        "hash": "#r5",
+        "cards": [
+            {"type": "horizontal-stack", "cards": [btn("Vehicle Status"), btn("Charge Status")]},
+            {"type": "horizontal-stack", "cards": [btn("Activity"), btn("Last Charge")]},
+            btn("Diagnostics"),
+            btn("Location"),
+        ],
+    }
     return {"cards": [menu]}
 
 
@@ -239,11 +254,11 @@ def test_inject_bubble_charging_button_popup_and_location_full_width(monkeypatch
     monkeypatch.setenv("R5_CHARGER_SMART_CHARGE", "switch.smart")
     view = _bubble_menu_view()
     deploy._inject_bubble_charging(view)
-    assert any(c.get("hash") == deploy._CHARGER_HASH for c in view["cards"])   # pop-up added
+    assert any(c.get("hash") == deploy._CHARGER_HASH for c in view["cards"])  # pop-up added
     menu = view["cards"][0]
-    assert "Smart Charging" in _flat_menu_names(menu)                          # menu button
-    assert menu["cards"][-1]["name"] == "Location"                            # last item
-    assert menu["cards"][-1]["type"] == "custom:bubble-card"                  # full-width btn
+    assert "Smart Charging" in _flat_menu_names(menu)  # menu button
+    assert menu["cards"][-1]["name"] == "Location"  # last item
+    assert menu["cards"][-1]["type"] == "custom:bubble-card"  # full-width btn
 
 
 def test_inject_bubble_charging_noop_when_unset(monkeypatch):
@@ -251,8 +266,8 @@ def test_inject_bubble_charging_noop_when_unset(monkeypatch):
         monkeypatch.delenv(env, raising=False)
     view = _bubble_menu_view()
     deploy._inject_bubble_charging(view)
-    assert len(view["cards"]) == 1                                            # no pop-up
-    assert "Smart Charging" not in _flat_menu_names(view["cards"][0])         # menu untouched
+    assert len(view["cards"]) == 1  # no pop-up
+    assert "Smart Charging" not in _flat_menu_names(view["cards"][0])  # menu untouched
 
 
 def test_fetch_dashboard_bubble_injects_popup(tmp_path, monkeypatch):
@@ -305,13 +320,17 @@ def _cards(node):
 
 
 @pytest.mark.parametrize("style", ["standard", "bubble"])
-@pytest.mark.parametrize("publish_location,enable_refresh,kept", [
-    (True,  True,  True),    # opted in -> the tile matches a published button
-    (True,  False, False),   # the shipped default: no button, so no tile to tap into nothing
-    (False, True,  False),   # location off withholds the button too
-])
+@pytest.mark.parametrize(
+    "publish_location,enable_refresh,kept",
+    [
+        (True, True, True),  # opted in -> the tile matches a published button
+        (True, False, False),  # the shipped default: no button, so no tile to tap into nothing
+        (False, True, False),  # location off withholds the button too
+    ],
+)
 def test_fetch_dashboard_keeps_refresh_location_tile_only_when_its_button_exists(
-        monkeypatch, style, publish_location, enable_refresh, kept):
+    monkeypatch, style, publish_location, enable_refresh, kept
+):
     """Both bundled dashboards carry a Refresh Location tile whose tap presses
     button.r5_refresh_location. Core v0.17.0 withholds that button by default, so a default
     deploy must not ship a tile that presses an entity which does not exist. Run against the
@@ -321,8 +340,11 @@ def test_fetch_dashboard_keeps_refresh_location_tile_only_when_its_button_exists
     monkeypatch.setattr(deploy, "DASHBOARD_DIR", _BUNDLED)
     bundled = yaml.safe_load(deploy._read_dashboard(style))
     # The input really does carry the tile - once - or a pass below would prove nothing.
-    tiles = [c for c in _cards(bundled) if _REFRESH_BTN in json.dumps(c)
-             and not any(_REFRESH_BTN in json.dumps(k) for k in _cards(list(c.values())))]
+    tiles = [
+        c
+        for c in _cards(bundled)
+        if _REFRESH_BTN in json.dumps(c) and not any(_REFRESH_BTN in json.dumps(k) for k in _cards(list(c.values())))
+    ]
     assert len(tiles) == 1 and tiles[0]["name"] == "Refresh Location"
 
     cfg = asyncio.run(deploy._fetch_dashboard(style, refresh_location=publish_location and enable_refresh))
@@ -344,8 +366,12 @@ def test_charger_slots_keep_their_order():
     """Both builders unpack _CHARGER_ENTITIES by position; a reorder would swap two tiles'
     names and icons without changing any entity set."""
     assert deploy._CHARGER_ENTITIES == (
-        "R5_CHARGER_SMART_CHARGE", "R5_CHARGER_BUMP_CHARGE", "R5_CHARGER_TARGET_SOC",
-        "R5_CHARGER_TARGET_TIME", "R5_CHARGER_DISPATCHING")
+        "R5_CHARGER_SMART_CHARGE",
+        "R5_CHARGER_BUMP_CHARGE",
+        "R5_CHARGER_TARGET_SOC",
+        "R5_CHARGER_TARGET_TIME",
+        "R5_CHARGER_DISPATCHING",
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -354,6 +380,7 @@ def test_charger_slots_keep_their_order():
 def test_ws_auth_gives_up_when_the_socket_never_answers(monkeypatch):
     """A Supervisor proxy that accepts the socket and then says nothing used to wedge the
     deploy before polling started: auth() awaited receive_json() with no deadline."""
+
     class SilentWS:
         async def receive_json(self):
             await asyncio.sleep(10)
@@ -368,6 +395,7 @@ def test_ws_auth_gives_up_when_the_socket_never_answers(monkeypatch):
 
 def test_failed_config_save_removes_the_new_dashboard(monkeypatch):
     """Otherwise the empty dashboard satisfies the exists check and is never retried."""
+
     class Api:
         def __init__(self):
             self.created, self.deleted = [], []

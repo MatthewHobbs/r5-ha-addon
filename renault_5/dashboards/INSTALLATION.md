@@ -6,7 +6,7 @@
 > **Charging control:** the app publishes a **Start Charging** button that clears the car's
 > **built-in** charge programs. Under external scheduling (e.g. **Octopus Intelligent**), that
 > was a no-op on an A290; the same outcome is inferred for R5 from the shared API path, not
-> observed on an R5. Use your charger's boost/bump control instead. Remote charge-*stop* stays
+> observed on an R5. Use your charger's boost/bump control instead. Remote charge-_stop_ stays
 > unavailable. The standard dashboard retains a greyed-out Start Charging tile; Bubble has no
 > active charge-start control.
 
@@ -43,14 +43,14 @@ API key to install.
    https://github.com/MatthewHobbs/r5-ha-addon
    ```
 2. Install the **Renault 5** app. Open its **Configuration** tab and set:
-   | Option | Value |
-   | --- | --- |
-   | `username` / `password` | Your **My Renault** app login. |
-   | `vin` | Your vehicle VIN (uppercase). |
-   | `account_id` | Leave **blank** to auto-discover (set only if you have several accounts). |
-   | `locale` | e.g. `en_GB`. Sets the API region, drive side (RHD for `en_GB`/`en_IE`) and units (**miles for `en_GB`**, km otherwise). |
-   | `battery_capacity_kwh` | `52` or `40`. |
-   | `poll_interval` | Seconds between polls (default 300). |
+   | Option                  | Value                                                                                                                    |
+   | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+   | `username` / `password` | Your **My Renault** app login.                                                                                           |
+   | `vin`                   | Your vehicle VIN (uppercase).                                                                                            |
+   | `account_id`            | Leave **blank** to auto-discover (set only if you have several accounts).                                                |
+   | `locale`                | e.g. `en_GB`. Sets the API region, drive side (RHD for `en_GB`/`en_IE`) and units (**miles for `en_GB`**, km otherwise). |
+   | `battery_capacity_kwh`  | `52` or `40`.                                                                                                            |
+   | `poll_interval`         | Seconds between polls (default 300).                                                                                     |
 3. **Start** the app. Within a minute you should see `sensor.r5_battery_level`,
    `…_battery_autonomy`, `…_charger_plug_status`, `device_tracker.r5_location`, etc.
    (Settings → Devices & Services → Entities, filter "r5".)
@@ -63,11 +63,11 @@ for the full entity list.
 Auto-deploy is **on by default**: `deploy_dashboard` is `standard`. On the app's
 **Configuration** tab you can change these options:
 
-| Option | Value |
-| --- | --- |
-| `deploy_dashboard` | `standard` (default), `bubble`, `both`, or `none` to manage dashboards yourself. |
+| Option               | Value                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `deploy_dashboard`   | `standard` (default), `bubble`, `both`, or `none` to manage dashboards yourself.                     |
 | `dashboard_url_path` | URL slug for the dashboard (default `renault-5`; with `both`, the bubble one is suffixed `-bubble`). |
-| `car_render` | Default `pop-yellow-techno`; see [Customising your R5](#customising-your-r5-trim--colour). |
+| `car_render`         | Default `pop-yellow-techno`; see [Customising your R5](#customising-your-r5-trim--colour).           |
 
 Existing users who selected `none` keep `none`; change it explicitly to opt in.
 
@@ -88,7 +88,7 @@ it back to `false`: while it is on, every start overwrites the dashboard and you
   on what the platform supports. `…_refresh_location` is **not published by default** — it
   needs `enable_refresh_location: true` (see DOCS.md). On the shared platform it can replace a
   parked car's saved position with "no fix" until the next journey (observed on an A290, not an R5).
-  Charge-start and the retained greyed-out tile are described above; charge-*stop* stays unavailable.
+  Charge-start and the retained greyed-out tile are described above; charge-_stop_ stays unavailable.
 - **Pretty location** and **test mode** are not auto-deployed — they're a small package
   you merge manually. See [Optional extras](#optional-extras).
 
@@ -125,7 +125,7 @@ lovelace:
 homeassistant:
   packages: !include_dir_named packages
 
-template: !include_dir_merge_list templates   # pretty-location sensor
+template: !include_dir_merge_list templates # pretty-location sensor
 ```
 
 Copy the repo folders accordingly:
@@ -207,12 +207,12 @@ That's it — the matching render is served straight from the CDN, nothing to co
 Files are named **`<colour>-<trim>.webp`** inside `Images/Models/<Trim>/` — and those
 file-name stems are exactly the `car_render` dropdown values:
 
-| Trim | Colours (`car_render` value) |
-| --- | --- |
-| **Evolution** | `artic-white-evolution`, `black-evolution`, `pop-green-evolution`, `pop-yellow-evolution` |
-| **Iconic** | `artic-white-iconic`, `black-iconic`, `black-iconic-titanium`, `midnight-blue-iconic`, `pop-yellow-iconic` |
-| **Roland Garros** | `artic-white-roland-garros`, `black-roland-garros`, `matte-grey-roland-garros`, `midnight-blue-roland-garros` |
-| **Techno** | `artic-white-techno`, `artic-white-techno-black-roof`, `black-techno`, `black-techno-red-trim`, `midnight-blue-techno`, `pop-green-techno`, `pop-green-techno-black-roof`, `pop-yellow-techno`, `pop-yellow-techno-black-roof` |
+| Trim              | Colours (`car_render` value)                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Evolution**     | `artic-white-evolution`, `black-evolution`, `pop-green-evolution`, `pop-yellow-evolution`                                                                                                                                      |
+| **Iconic**        | `artic-white-iconic`, `black-iconic`, `black-iconic-titanium`, `midnight-blue-iconic`, `pop-yellow-iconic`                                                                                                                     |
+| **Roland Garros** | `artic-white-roland-garros`, `black-roland-garros`, `matte-grey-roland-garros`, `midnight-blue-roland-garros`                                                                                                                  |
+| **Techno**        | `artic-white-techno`, `artic-white-techno-black-roof`, `black-techno`, `black-techno-red-trim`, `midnight-blue-techno`, `pop-green-techno`, `pop-green-techno-black-roof`, `pop-yellow-techno`, `pop-yellow-techno-black-roof` |
 
 ### Manual install — swap the image files
 

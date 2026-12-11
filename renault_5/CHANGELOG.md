@@ -175,7 +175,7 @@ Matches the a290 twin's 1.28.7. Shared core `renault-mqtt` v0.19.0.
   `soc_max_target` sensors, now sliders, an endpoint the car turns out not to support, or the
   location tracker when `publish_location` is switched off) by clearing its retained discovery
   config. If Home Assistant was not running at that moment it never saw the clearance, and the
-  entity sat in the registry as *unavailable* for good. The add-on now re-publishes its discovery
+  entity sat in the registry as _unavailable_ for good. The add-on now re-publishes its discovery
   whenever Home Assistant announces it is online, and sends each retirement in a form Home
   Assistant acts on even for an entity it has never seen in the current run, so such orphans clear
   on the next Home Assistant start. One path, the location opt-out, is covered by the core's unit
@@ -203,7 +203,7 @@ Matches the a290 twin's 1.28.5. Shared core `renault-mqtt` v0.18.0.
   dashboards use. Entities already registered keep the ids they have: on a plain install those are
   the same ids, so nothing changes. If yours already carry a prefix (for example
   `sensor.garage_r5_battery_level`, from a device put in an area before its entities were first
-  registered), the pin does not rename them; see *Entity ids with an area prefix* under Entities in
+  registered), the pin does not rename them; see _Entity ids with an area prefix_ under Entities in
   the docs.
 
 ## 1.8.7
@@ -296,7 +296,7 @@ Matches the a290 twin's 1.28.1.
 
 - **Fixed: a failing add-on no longer polls Renault faster than a healthy one.** After a failed
   poll the add-on waits longer each time, up to 30 minutes. With a `poll_interval` above 1800 that
-  cap was *shorter* than the interval, so at 3600 a failing add-on retried every 30 minutes while
+  cap was _shorter_ than the interval, so at 3600 a failing add-on retried every 30 minutes while
   a working one waited an hour. The cap is now 30 minutes or your interval, whichever is longer.
 - **Fixed: a slow Renault server can hold up a request for at most 60 seconds, down from 5
   minutes.** Each call to Renault is now limited to 60 seconds, and 10 to connect. Before this, a
@@ -306,11 +306,11 @@ Matches the a290 twin's 1.28.1.
 ## 1.8.0
 
 - **The standard dashboard now says "Car Parked" instead of raising an alarm.** The Last Updated
-  tile leads with *when the car last reported*: a parking-lights icon and **Car Parked** when it
+  tile leads with _when the car last reported_: a parking-lights icon and **Car Parked** when it
   has been asleep longer than `stale_hours`, or **Last Updated** with a green connected icon when
   it is reporting. The time is the second line either way, because that is the useful fact.
 - **The red pulsing "Stale Data" card now means "Not Polling".** It was triggered by
-  `binary_sensor.r5_data_stale`, which since 1.6.0 measures how old the *car's* reading is — so it
+  `binary_sensor.r5_data_stale`, which since 1.6.0 measures how old the _car's_ reading is — so it
   pulsed red every night for a car that was simply parked. It now triggers on
   `binary_sensor.r5_poll_failing`: the add-on cannot reach Renault, which is the case actually
   worth alarming about. Its pop-up spells out the difference.
@@ -369,19 +369,19 @@ Matches the a290 twin's 1.28.1.
 ## 1.6.0
 
 - **Fixed: a car that stops reporting no longer reads as healthy.** `Data Stale` was wired to
-  whether the *poll* succeeded and forced off on every successful poll — so it answered "can we
+  whether the _poll_ succeeded and forced off on every successful poll — so it answered "can we
   reach Renault?" and never "is this reading current?". On the A290 twin the car last reported on
   4 September, the add-on polled successfully every five minutes for the next 68 hours, and
   published the same three-day-old payload as fresh: 55% battery against an actual 83%. This
-  repo carried the identical code. `Data Stale` now measures the age of the timestamp *inside*
+  repo carried the identical code. `Data Stale` now measures the age of the timestamp _inside_
   the car's own reading.
 - **New: `binary_sensor.r5_poll_failing`** takes over the old meaning — the add-on cannot reach
   Renault — using exactly the rule `Data Stale` used to apply, so no alerting is lost. **If you
-  have an automation on `Data Stale` built to catch connectivity problems, point it at `Poll
-  Failing`.** A parked car reads `Data Stale: on` + `Poll Failing: off`, which together mean
+  have an automation on `Data Stale` built to catch connectivity problems, point it at
+  `Poll Failing`.** A parked car reads `Data Stale: on` + `Poll Failing: off`, which together mean
   "everything is working, the car simply has not reported since its last journey".
 - **New: `sensor.r5_last_successful_poll`** — when the add-on last got through, next to
-  `Battery Last Activity`, which is when the *car* last reported.
+  `Battery Last Activity`, which is when the _car_ last reported.
 - **Fixed: the climate schedule sensors now go `unavailable` instead of blank.** `hvac-settings`
   fails permanently on some vehicles, so the circuit breaker stops calling it — and the two
   sensors it feeds were rendering as empty strings, indistinguishable from "the car reported
@@ -404,7 +404,7 @@ Matches the a290 twin's 1.28.1.
   and plug values refresh only while the car is awake (briefly after power-on, and during a
   charge).
 - **Clarifies that `Data Stale` on a parked car is expected, not a fault.** It measures how old
-  the *car's* reading is, so an overnight park will turn it on — the readings really are older
+  the _car's_ reading is, so an overnight park will turn it on — the readings really are older
   than `stale_hours`.
 
 Documentation only — no behaviour change.
@@ -414,14 +414,14 @@ Documentation only — no behaviour change.
 Mirrors the Alpine A290 add-on's v1.22.0–v1.23.1 fixes (the two projects are kept in lockstep).
 
 - **Fixed: the car could report `not_home` while parked at home.** When the Renault API has no
-  position it does not return an error or a null — it returns an out-of-band *sentinel*:
+  position it does not return an error or a null — it returns an out-of-band _sentinel_:
   latitude `91`, longitude `181`, each exactly one unit past the maximum, carried on a
   genuinely fresh timestamp. The add-on published that as a real coordinate, so the car flipped
-  to `not_home`, and because the timestamp looked current the GPS-stale guard switched *off* at
+  to `not_home`, and because the timestamp looked current the GPS-stale guard switched _off_ at
   the same moment — a fresh non-answer is worse than a stale answer, because nothing is left to
   catch it. Coordinates are now validated (range, `0,0` null island, NaN) and a payload with no
   usable fix is rejected, so the last known-good position stays put; the GPS-activity timestamp
-  is deliberately *not* advanced either, so the stale guard stays armed. This was diagnosed on
+  is deliberately _not_ advanced either, so the stale guard stays armed. This was diagnosed on
   the A290, but the sentinel is Renault-side behaviour rather than a per-model quirk, so the R5
   was exposed to the same payload.
 - **Fixed: a warning every five minutes if `hvac-settings` stops answering.** The endpoint is
@@ -443,7 +443,6 @@ Mirrors the Alpine A290 add-on's v1.22.0–v1.23.1 fixes (the two projects are k
   says so explicitly rather than silently omitting the Min/Max SOC controls.
 - Picks up shared core `renault-mqtt` v0.13.1. No behaviour change beyond the logging.
 
-
 ## 1.4.1
 
 - **Fixed: Min SOC and Target SOC were blank on the charging card.** The two values are set from
@@ -458,7 +457,6 @@ Mirrors the Alpine A290 add-on's v1.22.0–v1.23.1 fixes (the two projects are k
 - **Internal:** added a conformance test that fails if a bundled dashboard or the UI test harness
   references an entity this build does not publish, so this class of drift cannot ship again. It
   immediately found three stale entities in the test harness, now removed.
-
 
 ## 1.4.0
 
@@ -497,7 +495,7 @@ Mirrors the Alpine A290 add-on's v1.22.0–v1.23.1 fixes (the two projects are k
 ## 1.3.2
 
 - **Available Energy now populated ([#30](https://github.com/MatthewHobbs/r5-ha-addon/issues/30)).**
-  The R5's battery data doesn't include `batteryAvailableEnergy`, so the *Available Energy* sensor
+  The R5's battery data doesn't include `batteryAvailableEnergy`, so the _Available Energy_ sensor
   was always unknown. It now falls back to an estimate from the battery SoC × your configured
   `battery_capacity_kwh`. (Shared fix via the renault-mqtt package; mirrored in the A290.)
 
@@ -592,14 +590,14 @@ now that the shared runtime is verified on hardware.
   programmed climate schedule — **Climate Schedule Mode** and **Climate Ready Time** (the days
   and times the cabin is set to be preconditioned, e.g. `Mon 07:00, Fri 08:30`). Together with
   the charge-schedule sensors this gives the full "ready to go by" picture. Read-only, shows
-  *unavailable* when no schedule is set; nothing to configure.
+  _unavailable_ when no schedule is set; nothing to configure.
 
 ## 0.15.0
 
 - **New: scheduled-charging sensors.** Three new sensors surface the car's programmed charge
   schedule — **Charge Schedule Mode** (e.g. Scheduled vs Always), **Scheduled Charge Start**
   and **Scheduled Charge Duration** — read from the same settings the app already polls for
-  preconditioning, so no extra API calls and nothing new to configure. They show *unavailable*
+  preconditioning, so no extra API calls and nothing new to configure. They show _unavailable_
   on a car that doesn't expose a schedule.
 
 ## 0.14.0
@@ -689,7 +687,7 @@ Alpine A290 add-on (1.6.0) in lockstep.
   limits, diagnostics — straight from the Home Assistant sidebar, no dashboard required. It is
   **read-only** and **auth-gated by Home Assistant** (ingress), served by the poller's own HTTP
   server, so it needs **no extra Supervisor permissions** and stores **no credentials or raw
-  GPS**. *(This also takes the Supervisor security rating from 6 to 8.)* Mirrors
+  GPS**. _(This also takes the Supervisor security rating from 6 to 8.)_ Mirrors
   **a290-ha-addon v1.5.0**.
 
 ## 0.9.8
@@ -797,7 +795,7 @@ Alpine A290 add-on (1.6.0) in lockstep.
 
 ## 0.8.0
 
-- **`deploy_dashboard: both`** — deploy the standard *and* Bubble dashboards in one go. The
+- **`deploy_dashboard: both`** — deploy the standard _and_ Bubble dashboards in one go. The
   standard dashboard lands at `dashboard_url_path`; the Bubble one at the same path with
   `-bubble` appended (e.g. `renault-5-bubble`). Each is still create-once (left alone unless
   `redeploy_dashboard: true`), and the Zen Dots font resource is registered once per run.

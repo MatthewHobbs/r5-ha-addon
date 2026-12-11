@@ -75,12 +75,13 @@ lives in `renault-mqtt`, shared with the a290 add-on. The Dockerfile pins it by 
 any runtime change, with the container boot.
 
 **CI tools.** The workflows and the justfile pin pytest, pytest-cov, bandit, pip-audit, playwright,
-ruff and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
+ruff, Prettier and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
 manifests, not versions quoted inside a workflow step or a justfile recipe. Raise them by hand,
 together, when a release matters — a major one separately. Workflow steps that need runtime
 packages install the hash-locked `requirements.txt`, never a hand pin, so runtime Python stays
 Dependabot's alone. ruff's version lives in `ruff.toml` (`required-version`), which `just lint`
-runs, and moves with its action's pin. The workflows' Python stays on 3.14, the add-on runtime's;
+runs, and moves with its action's pin. Prettier's version is written in the justfile and in
+`ci.yaml`; change both together. The workflows' Python stays on 3.14, the add-on runtime's;
 when the base image moves, move `python-version` with it.
 
 **`renault-api` follows upstream.** Dependabot proposes it weekly in a group of its own, so each
@@ -111,14 +112,16 @@ What is known about the R5 endpoints:
 CI (`.github/workflows/ci.yaml`) runs **Lint, Docs sync, Parity with a290, Tests, Security and
 Build (amd64 sanity)**. Run them locally before pushing, not just ruff and pytest. macOS and Linux
 behave differently (the UI gate has caught Linux-only font truncations a local macOS run missed),
-so a green local partial run is not a green CI. `just ci` runs lint (ruff, yamllint, shellcheck),
+so a green local partial run is not a green CI. `just ci` runs lint (ruff check and format, Prettier, yamllint, shellcheck; Prettier needs Node),
 the PII and HA-minimum checks, the parity and docs-sync self-tests and the tests; hadolint, the HA
 add-on linter, Bandit, pip-audit, Trivy, the full parity comparison (`just parity`) and the image
 build run only in CI, or by hand with the commands below.
 
 ```sh
 # lint
-ruff check renault_5/app
+ruff check renault_5/app renault_5/tests scripts ui-tests
+ruff format --check renault_5/app renault_5/tests scripts ui-tests   # drop --check to fix
+git ls-files -z '*.md' '*.yaml' '*.yml' '*.json' | xargs -0 npx --yes prettier@3.10.2 --check   # --write to fix
 yamllint -c .yamllint renault_5 repository.yaml
 hadolint -c .hadolint.yaml renault_5/Dockerfile
 shellcheck renault_5/run.sh
@@ -269,7 +272,7 @@ which rebuilds and repushes. `.trivyignore` is read from the tagged commit, so a
 to land before the tag.
 
 **What reaches users on merge, whatever the version.** Batching holds back the container image
-only. The Supervisor reads the add-on's *files* straight from `main`, so a merge that changes
+only. The Supervisor reads the add-on's _files_ straight from `main`, so a merge that changes
 `config.yaml` (options, schema, `image`, `arch`, `slug`), `build.yaml`, `apparmor.txt`, `DOCS.md`
 or `CHANGELOG.md` is visible to users immediately, while they still run the previous image. Such
 a change must work with the currently released image. Adding an option the old image ignores is
@@ -283,7 +286,7 @@ branches are **squash-merged** to `main` and deleted once merged.
 
 - **MQTT entity ids.** HA ignores the discovery `object_id`; the real `entity_id` is
   `slug(device name + " " + friendly name)`. Derive ids (for dashboards and tests) from the
-  *names*, not from `object_id`.
+  _names_, not from `object_id`.
 - **Secrets never get logged.** The credentials (My Renault username/password, VIN, account_id,
   GPS) are sensitive. `debug_dump: true` logs decoded API responses but masks them first (the
   core's `renault_mqtt.debug` key masking plus `renault_mqtt.config.redact`, also applied to every
@@ -297,7 +300,7 @@ branches are **squash-merged** to `main` and deleted once merged.
   a header and is not logged. The clamp keeps those records from ever being created; `debug_dump` is the redacted
   route.
 - **Dashboards live under `renault_5/dashboards/`**, bundled into the image (`COPY
-  dashboards/*.txt` in the Dockerfile) and read locally by `deploy.py` (no runtime
+dashboards/*.txt` in the Dockerfile) and read locally by `deploy.py` (no runtime
   raw.githubusercontent.com fetch), as in the A290 add-on. Images are served via the jsDelivr
   CDN (`renault_5/dashboards/Images/...` at the version tag). They keep Topolino65's design, but
   the entity ids are this add-on's own (`sensor.r5_*`): Topolino65's dashboards use

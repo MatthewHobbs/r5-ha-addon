@@ -19,19 +19,19 @@ Three columns.
 A render of the car that **swaps to a charge indicator when a plug is connected** — showing
 current State of Charge (SoC — how full the battery is, as a %) against the Min/Target SoC limits. Below it:
 
-| Tile | Entity | Notes |
-| --- | --- | --- |
-| Battery Level | `sensor.r5_battery_level` | % |
-| Available Energy | `…_available_energy` | kWh |
-| Range | `…_battery_autonomy` | miles for `en_GB`, km otherwise |
-| Mileage | `…_vehicle_mileage` | odometer |
-| Plug Status | `…_charger_plug_status` | Connected / Disconnected |
-| Charging Status | `…_charger_status` | Charging / Not Charging / Charge Ended / Waiting… / Flap Open / Error |
-| Charging Power | `…_charging_rate` | kW |
-| Charging Time Remaining | `…_charging_remaining_time` | from the API |
-| Charging Flap | `…_charging_flap_status` | Closed / "Open: Plugged In" |
-| HVAC Status | `…_hvac_status` | HVAC = the car's climate (heating / air-con) |
-| HVAC SoC Threshold | `…_hvac_soc_threshold` | battery % below which HVAC can't start |
+| Tile                    | Entity                      | Notes                                                                 |
+| ----------------------- | --------------------------- | --------------------------------------------------------------------- |
+| Battery Level           | `sensor.r5_battery_level`   | %                                                                     |
+| Available Energy        | `…_available_energy`        | kWh                                                                   |
+| Range                   | `…_battery_autonomy`        | miles for `en_GB`, km otherwise                                       |
+| Mileage                 | `…_vehicle_mileage`         | odometer                                                              |
+| Plug Status             | `…_charger_plug_status`     | Connected / Disconnected                                              |
+| Charging Status         | `…_charger_status`          | Charging / Not Charging / Charge Ended / Waiting… / Flap Open / Error |
+| Charging Power          | `…_charging_rate`           | kW                                                                    |
+| Charging Time Remaining | `…_charging_remaining_time` | from the API                                                          |
+| Charging Flap           | `…_charging_flap_status`    | Closed / "Open: Plugged In"                                           |
+| HVAC Status             | `…_hvac_status`             | HVAC = the car's climate (heating / air-con)                          |
+| HVAC SoC Threshold      | `…_hvac_soc_threshold`      | battery % below which HVAC can't start                                |
 
 ### Last Activity · Location · Presets
 
@@ -47,6 +47,7 @@ current State of Charge (SoC — how full the battery is, as a %) against the Mi
   So **Mileage** and **Location** only move after a completed journey, and battery/range/plug
   values only refresh while the car is awake (briefly after power-on, and during a charge).
   Nothing here updates again until the car is driven.
+
 - **Location** — Home Assistant's built-in `map` card, driven by
   `device_tracker.r5_location`. Updates when the car is powered off at the end of a
   journey, and not again until the next one.
@@ -66,7 +67,7 @@ current State of Charge (SoC — how full the battery is, as a %) against the Mi
     charge-start control. The API disables the car's own charge programs; it does not override
     external scheduling such as Octopus Intelligent (inferred for R5 from the shared API path).
     Use Smart Charging's **Charge Now** control when configured for your charger's boost/bump.
-    Remote charge-*stop* is unavailable on this model.
+    Remote charge-_stop_ is unavailable on this model.
   - **Start Air Conditioner** uses `precondition_temperature` when configured, otherwise the car's
     own preconditioning temperature; HVAC can lag while asleep, and stop may be unreliable.
 - **Charge limits** — writable sliders, set on the car via `set_battery_soc`:
@@ -86,12 +87,12 @@ with movement/charging — e.g. "Connected" but driven).
 
 `…_data_stale` and `…_poll_failing` answer two different questions, and the difference matters:
 
-- **Data Stale** — the *car* has not reported for longer than `stale_hours`. The readings on
+- **Data Stale** — the _car_ has not reported for longer than `stale_hours`. The readings on
   screen are real but old. A parked car can show this on once that threshold is exceeded.
   Paired with **Poll Failing** off, it reads as "the add-on is working, the car has not reported
   since" — usually because it has not been driven. The dashboard tile shows this as
   **Last Seen** with the time underneath.
-- **Poll Failing** — the *add-on* has not reached Renault for longer than `stale_hours`.
+- **Poll Failing** — the _add-on_ has not reached Renault for longer than `stale_hours`.
 
 They are independent. A car parked in an underground car park goes Data Stale while polling
 stays perfectly healthy — that is the common case, and it is the one that matters, because the

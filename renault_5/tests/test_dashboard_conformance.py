@@ -89,15 +89,16 @@ def configs(monkeypatch) -> dict[str, dict]:
     """
     monkeypatch.setattr(mqtt, "PUBLISH_LOCATION", True)
     monkeypatch.setattr(mqtt, "ENABLE_REFRESH_LOCATION", True)
-    every_ep = (set(catalog.OPTIONAL_ENDPOINTS) | {catalog.SOC_ENDPOINT}
-                | {ep for *_, ep in catalog.ACTION_BUTTONS.values()})
+    every_ep = (
+        set(catalog.OPTIONAL_ENDPOINTS) | {catalog.SOC_ENDPOINT} | {ep for *_, ep in catalog.ACTION_BUTTONS.values()}
+    )
     rec = _Recorder()
     mqtt.publish_discovery(rec, every_ep, "km")
     found = {}
     for topic, payload in rec.retained.items():
         parts = topic.split("/")
         if parts[0] != mqtt.DISCOVERY_PREFIX or parts[-1] != "config" or not payload:
-            continue          # state/attribute topics, and cleared (tombstoned) configs
+            continue  # state/attribute topics, and cleared (tombstoned) configs
         found[f"{parts[1]}/{parts[-2]}"] = json.loads(payload)
     return found
 
@@ -170,9 +171,9 @@ def test_inputs_are_not_empty(published) -> None:
 
 def test_entity_ids_are_derived_from_names(published) -> None:
     """Guard the derivation: a slug or discovery change here would silently re-open the gap."""
-    assert "sensor.r5_battery_level" in published             # name slug == object_id tail
-    assert "device_tracker.r5_location" in published          # core-published, not in catalog
-    assert "button.r5_refresh_location" in published          # opt-in, forced on above
+    assert "sensor.r5_battery_level" in published  # name slug == object_id tail
+    assert "device_tracker.r5_location" in published  # core-published, not in catalog
+    assert "button.r5_refresh_location" in published  # opt-in, forced on above
     # object_id tail != name slug: only the name-derived form is a real id.
     assert "button.r5_start_charging" in published
     assert "button.r5_charge_start" not in published
@@ -202,8 +203,11 @@ def test_every_config_pins_the_name_derived_id(configs) -> None:
 def test_entity_names_keep_the_slug_valid() -> None:
     """The derivation holds only for ASCII names (HA transliterates, _slug does not), and only
     while no entity name starts with the device name (HA's MQTT integration strips that prefix)."""
-    names = [meta[0] for table in (catalog.SENSORS, catalog.BINARY_SENSORS, catalog.ACTION_BUTTONS,
-                                    catalog.NUMBERS) for meta in table.values()]
+    names = [
+        meta[0]
+        for table in (catalog.SENSORS, catalog.BINARY_SENSORS, catalog.ACTION_BUTTONS, catalog.NUMBERS)
+        for meta in table.values()
+    ]
     assert all(n.isascii() for n in [catalog.DEVICE["name"], *names]), [n for n in names if not n.isascii()]
     device = catalog.DEVICE["name"].lower()
     assert not [n for n in names if n.lower().startswith(device)]
@@ -213,16 +217,19 @@ def test_dashboard_entities_exist(published) -> None:
     """Every dashboard entity is published or defined by a shipped helper file."""
     helpers = _helper_ids()
     unknown = sorted(
-        f"{src}: {eid}" + (f" — published as {', '.join(_elsewhere(eid, published))}"
-                           if _elsewhere(eid, published) else " — not published or defined by a helper")
+        f"{src}: {eid}"
+        + (
+            f" — published as {', '.join(_elsewhere(eid, published))}"
+            if _elsewhere(eid, published)
+            else " — not published or defined by a helper"
+        )
         for src, eid in _dashboard_refs()
         if eid not in published and eid not in helpers
     )
     assert not unknown, (
         "Dashboards reference entity ids this build does not publish. Home Assistant names "
         "entities slug(device name + entity NAME), so check the catalog's names, not its "
-        "object_ids. Optional helpers must be defined by the shipped YAML:\n  "
-        + "\n  ".join(unknown)
+        "object_ids. Optional helpers must be defined by the shipped YAML:\n  " + "\n  ".join(unknown)
     )
 
 
@@ -273,14 +280,23 @@ def test_ui_gate_seeds_what_the_add_on_publishes(published) -> None:
 
 def _doc_files() -> list[Path]:
     """The prose that tells people which entities to build automations on."""
-    return sorted({*_REPO.glob("*/DOCS.md"), *_REPO.glob("*/README.md"), *_REPO.glob("*/dashboards/*.md"),
-                   *_REPO.glob("docs/*.md"), _REPO / "README.md"})
+    return sorted(
+        {
+            *_REPO.glob("*/DOCS.md"),
+            *_REPO.glob("*/README.md"),
+            *_REPO.glob("*/dashboards/*.md"),
+            *_REPO.glob("docs/*.md"),
+            _REPO / "README.md",
+        }
+    )
 
 
 # Docs name entities in prose: only the add-on's own device prefix is judged (a user's charger or
 # the demo entities are not ours), and the domain is part of the id.
 _DOC_REF = re.compile(
-    r"\b(?:sensor|binary_sensor|button|number|device_tracker|switch|select)\." + re.escape(_DEVICE_SLUG) + r"_[a-z0-9_]*"
+    r"\b(?:sensor|binary_sensor|button|number|device_tracker|switch|select)\."
+    + re.escape(_DEVICE_SLUG)
+    + r"_[a-z0-9_]*"
 )
 
 
@@ -291,7 +307,7 @@ def _unknown_doc_ids(text: str, known: set[str]) -> list[str]:
     out = set()
     for m in _DOC_REF.finditer(text):
         eid = m.group(0)
-        if eid.endswith("_") or text[m.end():m.end() + 1] == "*" or "_test_" in eid or eid in known:
+        if eid.endswith("_") or text[m.end() : m.end() + 1] == "*" or "_test_" in eid or eid in known:
             continue
         out.add(eid)
     return sorted(out)
@@ -304,15 +320,19 @@ def test_documented_entities_exist(published) -> None:
     known = published | _helper_ids()
     docs = _doc_files()
     assert {str(p.relative_to(_REPO)) for p in docs} >= {
-        "README.md", "renault_5/README.md", "renault_5/DOCS.md", "docs/dashboards-on-mobile.md"}, docs
+        "README.md",
+        "renault_5/README.md",
+        "renault_5/DOCS.md",
+        "docs/dashboards-on-mobile.md",
+    }, docs
     cited = sum(len(_DOC_REF.findall(p.read_text(encoding="utf-8"))) for p in docs)
     assert cited >= 5, "the docs cite almost no entities: the pattern or the file list has gone stale"
-    unknown = sorted(f"{p.relative_to(_REPO)}: {eid}"
-                     for p in docs for eid in _unknown_doc_ids(p.read_text(encoding="utf-8"), known))
+    unknown = sorted(
+        f"{p.relative_to(_REPO)}: {eid}" for p in docs for eid in _unknown_doc_ids(p.read_text(encoding="utf-8"), known)
+    )
     assert not unknown, (
         "Docs name entity ids this build does not publish. Home Assistant names entities "
-        "slug(device name + entity NAME), so check the catalog's names, not its object_ids:\n  "
-        + "\n  ".join(unknown)
+        "slug(device name + entity NAME), so check the catalog's names, not its object_ids:\n  " + "\n  ".join(unknown)
     )
 
 
@@ -367,7 +387,7 @@ def _condition_met(cond: dict, states: dict[str, str]) -> bool:
         return {"and": all(met), "or": any(met), "not": not any(met)}[kind]
     entity = cond.get("entity", "")
     if kind == "numeric_state" and entity not in states and not _is_package(entity):
-        return True   # r5's cabin-temperature card: on the add-on's own entity, not modelled
+        return True  # r5's cabin-temperature card: on the add-on's own entity, not modelled
     assert kind == "state", f"visibility condition type {kind!r} is not modelled here: {cond}"
     if entity not in states and not _is_package(entity):
         return True
@@ -378,8 +398,7 @@ def _condition_met(cond: dict, states: dict[str, str]) -> bool:
 
 
 def _shown(card: dict, states: dict[str, str]) -> bool:
-    conds = [*card.get("visibility", []),
-             *(card.get("conditions", []) if card.get("type") == "conditional" else [])]
+    conds = [*card.get("visibility", []), *(card.get("conditions", []) if card.get("type") == "conditional" else [])]
     return all(_condition_met(c, states) for c in conds)
 
 
@@ -440,8 +459,12 @@ def test_no_visible_card_needs_the_test_package_when_absent(name) -> None:
 def test_last_charge_shows_without_the_test_package() -> None:
     """The real Last Charge heading and its grid render without the package; the Test Charge ones
     do not. With the package they swap on show_panel, exactly as before."""
-    pairs = [(a, b) for lst in _card_lists(_load("front-end.txt")) for a, b in zip(lst, lst[1:], strict=False)
-             if a.get("type") == "heading" and a.get("heading") in ("Last Charge", "Test Charge")]
+    pairs = [
+        (a, b)
+        for lst in _card_lists(_load("front-end.txt"))
+        for a, b in zip(lst, lst[1:], strict=False)
+        if a.get("type") == "heading" and a.get("heading") in ("Last Charge", "Test Charge")
+    ]
     assert sorted(a["heading"] for a, _ in pairs) == ["Last Charge", "Test Charge"], pairs
     assert _is_package(_PANEL)
     for name, absent, off, on in (("Last Charge", True, True, False), ("Test Charge", False, False, True)):
@@ -479,9 +502,12 @@ def test_dark_sections_set_light_text() -> None:
     dark = [c for c, _ in _walk_cards(dash, {}) if "rgba(20,23,27" in str(c.get("card_mod", {}).get("style", ""))]
     sections = dash[0]["sections"]
     assert len(dark) == len(sections) == 5, (len(dark), len(sections))
-    missing = [c.get("cards", [{}])[0].get("heading", "?") for c in dark
-               if "--primary-text-color:#e1e1e1" not in c["card_mod"]["style"]
-               or "--secondary-text-color:#9e9e9e" not in c["card_mod"]["style"]]
+    missing = [
+        c.get("cards", [{}])[0].get("heading", "?")
+        for c in dark
+        if "--primary-text-color:#e1e1e1" not in c["card_mod"]["style"]
+        or "--secondary-text-color:#9e9e9e" not in c["card_mod"]["style"]
+    ]
     assert not missing, f"dark sections without light text: {missing}"
 
 
@@ -491,5 +517,7 @@ def test_dashboard_views_inherit_theme_and_popup_colours() -> None:
     popups = [c for c, _ in _walk_cards(_load("front-end-bubble.txt"), {}) if c.get("card_type") == "pop-up"]
     assert popups
     assert all(c.get("bg_color") == "#14171b" for c in popups)
-    assert all("--primary-text-color:#e1e1e1" in c.get("styles", "")
-               and "--card-background-color:#14171b" in c["styles"] for c in popups)
+    assert all(
+        "--primary-text-color:#e1e1e1" in c.get("styles", "") and "--card-background-color:#14171b" in c["styles"]
+        for c in popups
+    )

@@ -42,7 +42,7 @@ model	alpine_a290/dashboards/Images/Map Markers/*	r5	only	6	r5's map markers per
 
 # ---------------------------------------------------------------- one repository only
 local	BACKLOG.md	a290	only	1	a290's own backlog; r5 tracks work in its issues
-local	docs/adr/0001-what-this-add-on-is-why-and-how.md	both	*	227	each repo's own retrospective record: the decisions and the evidence differ where the two cars and the two histories do
+local	docs/adr/0001-what-this-add-on-is-why-and-how.md	both	*	231	each repo's own retrospective record: the decisions and the evidence differ where the two cars and the two histories do
 
 # ---------------------------------------------------------------- add-on config
 model	alpine_a290/config.yaml	r5	re:car_render	2	r5's render picker (see Images/Models)
@@ -63,18 +63,18 @@ legacy	alpine_a290/app/catalog.py	both	py:SOC_ENDPOINT,NUMBER_ROLES	7	r5 maps it
 # ---------------------------------------------------------------- main.py
 model	alpine_a290/app/main.py	both	py:<docstring>	27	each docstring states its own car's platform caveats, and r5's describes itself as Topolino65's data layer. Shared runtime extraction will leave main.py as model configuration
 pending	alpine_a290/app/main.py	both	py:<imports>	1	NUMBER_ROLES is r5's legacy role table, which goes with the naming migration. Target: move the role table into model data
-pending	alpine_a290/app/main.py	both	py:_P,LOCATION_CMDS,NUMBER_CMDS	19	a290 strips the object-id prefix with obj[_P:]; r5 uses str.removeprefix(OBJ_PREFIX), the better form. Target: port removeprefix to a290
+pending	alpine_a290/app/main.py	both	py:_P,LOCATION_CMDS,NUMBER_CMDS	20	a290 strips the object-id prefix with obj[_P:]; r5 uses str.removeprefix(OBJ_PREFIX), the better form. Target: port removeprefix to a290
 pending	alpine_a290/app/main.py	both	py:VERSION,CHARGE_STATUS_LABELS,PLUG_KM_DELTA,PLUG_SOC_DROP,PLUG_MIN_AGE,PLUG_MAX_AGE,setup_logging,API_TIMEOUT,save_state	21	comment and docstring wording only, plus an f-string vs concatenation in save_state; no behaviour differs. Target: converge when moving this code into the core, or when next touched
-pending	alpine_a290/app/main.py	both	py:_precondition_temp,_hvac_start_action,COMMAND_ACTIONS	11	both now resolve the temperature the same way; what remains is r5's legacy command keys. Target: move command keys into model data
+pending	alpine_a290/app/main.py	both	py:_precondition_temp,_hvac_start_action,COMMAND_ACTIONS	5	both now resolve the temperature the same way; what remains is r5's legacy command keys. Target: move command keys into model data
 legacy	alpine_a290/app/main.py	both	re:climate_cmds=frozenset\(\{"(?:climate|hvac)_start", "(?:climate|hvac)_stop"\}\),	2	the climate ordering guard uses each model's existing MQTT button suffixes
 pending	alpine_a290/app/main.py	both	py:NUMBER_RANGES	2	the sliders' (min, max, step) table those bounds read. Target: r5 ports a290's runtime-hardening PR (charge-limit bounds)
-legacy	alpine_a290/app/main.py	both	py:_NUMBER_ROLE,set_soc_level	3	r5 resolves its legacy number names to roles through NUMBER_ROLES; a290 uses the shared default role mapping. Goes with moving number roles into model data
+legacy	alpine_a290/app/main.py	both	py:_NUMBER_ROLE,set_soc_level	2	r5 resolves its legacy number names to roles through NUMBER_ROLES; a290 uses the shared default role mapping. Goes with moving number roles into model data
 pending	alpine_a290/app/main.py	both	py:_POLL_KEYS,poll_once	14	r5 maps its legacy data keys (_POLL_KEYS) and enables cabin temperature in poll_once; a290 uses the shared default keys. Target: move the keys into model data; cabin temperature follows its own decision
 pending	alpine_a290/app/main.py	both	py:main	4	both now delegate startup, poll loop, backoff, relogin cadence and shutdown to core run_main; r5 passes its legacy plug/timestamp keys, log_duration=True and early_signals=True. Target: move keys and runtime flags into model data
 
 # ---------------------------------------------------------------- deploy.py
 pending	alpine_a290/app/deploy.py	both	py:<docstring>	11	docstring wording. Target: converge the wording, or move the deploy engine into the core
-model	alpine_a290/app/deploy.py	both	py:IMG_MAP,_RENDER_TRIMS,_selected_render,_cdnify	18	r5's car_render option swaps the background for the chosen trim render
+model	alpine_a290/app/deploy.py	both	py:IMG_MAP,_RENDER_TRIMS,_selected_render,_cdnify	22	r5's car_render option swaps the background for the chosen trim render
 model	alpine_a290/app/deploy.py	both	py:_CHARGE_TARGET_REC	2	one marker comment, now worded the same way apart from the car's name
 pending	alpine_a290/app/deploy.py	both	py:_fetch_dashboard,_REFRESH_LOCATION_BUTTON,_references,_drop_cards_referencing,_deploy_one,run_deploy	35	comment wording and the unrelated bubble/standard injection branches each add below the shared pruning logic. Target: converge wording.
 pending	alpine_a290/app/deploy.py	both	py:_WS	4	one comment. Target: converge, either way.
@@ -91,7 +91,9 @@ local	alpine_a290/dashboards/INSTALLATION.md	r5	hunk:^### Migrating an existing	
 local	alpine_a290/dashboards/INSTALLATION.md	both	hunk:^- \*\*No `	2	the entity-picker prefix is r5 in r5's guide and alpine_a290 in a290's
 model	alpine_a290/dashboards/INSTALLATION.md	r5	hunk:^## Customising your	44	r5's trim and colour renders and map markers, preserved from CUSTOMISING in the installation guide; a290 has one render
 model	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^> unreliable	3	cabin temperature is still published on R5 with support unestablished; a290 retired it
-local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^\| Range \|	14	abbreviated production sensor tails retain R5's existing names; full entity-ID normalisation intentionally does not rewrite prose suffixes
+local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^\| Range +\|	26	abbreviated production sensor tails retain R5's existing names, and Prettier pads each repo's table to its own longest name; full entity-ID normalisation intentionally does not rewrite prose suffixes
+local	alpine_a290/dashboards/INSTALLATION.md	both	hunk:^\| Option +\| Value	6	Prettier pads each repo's option table to its own longest cell, so the names' different lengths change every row's width
+local	alpine_a290/dashboards/INSTALLATION.md	both	hunk:`username` / `password`	2	Prettier pads each repo's table to its own longest cell, so only the width of this row differs
 local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:…_gps_last_activity	2	r5's current production battery timestamp is battery_last_activity, not last_updated
 model	alpine_a290/dashboards/USER-GUIDE.md	r5	hunk:That observation is from	1	the parked-car measurements are from an A290, not an R5
 local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:button\.alpine_a290_sound_horn	2	r5 keeps start_air_conditioner and stop_air_conditioner production control names
@@ -121,7 +123,7 @@ pending	ui-tests/check_overflow.py	both	py:<docstring>,JS_POPUP_SHOWS,_missing_l
 
 # ---------------------------------------------------------------- UI harness (r5's harness PR is in flight)
 pending	ui-tests/check_overflow.py	both	*	78	residue after r5 #105 and #124 ported the harness: dashboard slugs, diag comments and wording. Target: converge wording; slugs follow r5's naming migration release
-pending	ui-tests/seed.py	both	*	99	residue after r5 #105, #124 and #201: dashboard slugs, KNOWN's charging-time entity and number-state formatting, and comment/docstring wording (including legacy timestamp names). Target: converge wording and formatting; ids follow r5's naming migration release
+pending	ui-tests/seed.py	both	*	96	residue after r5 #105, #124 and #201: dashboard slugs, KNOWN's charging-time entity and number-state formatting, and comment/docstring wording (including legacy timestamp names). Target: converge wording and formatting; ids follow r5's naming migration release
 pending	ui-tests/README.md	both	*	75	residue after r5 #105: tile and timestamp names in the prose. Target: converge wording; names follow r5's naming migration release
 
 # ---------------------------------------------------------------- prose and tests, excused wholesale
